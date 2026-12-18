@@ -1,7 +1,15 @@
-import type { Metadata } from "next";
-import Script from "next/script";
-import { ThemeProvider } from "next-themes";
 import "./globals.css";
+import type { Metadata } from "next";
+import Image from "next/image";
+import Script from "next/script";
+import { FaGithub, FaLinkedin, FaXTwitter } from "react-icons/fa6";
+import { FiMail } from "react-icons/fi";
+import portrait from "./android-chrome-192x192.png";
+import { Activity } from "./components/activity";
+
+import { getContributions } from "./contributions";
+
+export const revalidate = 86_400;
 
 const title = "Issa Nassar";
 const description =
@@ -24,17 +32,63 @@ export const metadata: Metadata = {
 	},
 };
 
-export default function RootLayout({
+export default async function RootLayout({
 	children,
 }: {
 	children: React.ReactNode;
 }) {
+	const contributions = await getContributions();
 	return (
-		<html lang="en" suppressHydrationWarning>
+		<html lang="en">
 			<body>
-				<ThemeProvider attribute="class" defaultTheme="dark">
+				<main>
+					<header id="about">
+						<Image
+							alt=""
+							className="portrait"
+							height={76}
+							preload
+							src={portrait}
+							unoptimized
+							width={76}
+						/>
+						<div>
+							<h1>Issa Nassar</h1>
+							<p>
+								I’m a software engineer from Palestine and the founder of{" "}
+								<a href="https://www.databuddy.cc">Databuddy</a>&nbsp;
+								<a
+									className="yc"
+									href="https://www.ycombinator.com/companies/databuddy"
+								>
+									(YC F26)
+								</a>
+								. I make Mac apps and games for fun.
+							</p>
+						</div>
+					</header>
+
+					<Activity {...contributions} />
+
 					{children}
-				</ThemeProvider>
+					<footer id="contact">
+						<a href="mailto:issa@databuddy.cc">
+							<FiMail aria-hidden />
+							issa@databuddy.cc
+						</a>
+						<a href="https://github.com/izadoesdev">
+							<FaGithub aria-hidden />
+							GitHub
+						</a>
+						<a aria-label="X" href="https://x.com/izadoesdev">
+							<FaXTwitter aria-hidden />
+						</a>
+						<a href="https://www.linkedin.com/in/issanassar/">
+							<FaLinkedin aria-hidden />
+							LinkedIn
+						</a>
+					</footer>
+				</main>
 				{["errors", "vitals", "databuddy"].map((script) => (
 					<Script
 						data-client-id="Rq4dPbvZAERml1kx_3PJt"
