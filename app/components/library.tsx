@@ -19,7 +19,8 @@ import {
 	PiSquaresFourFill,
 	PiXBold,
 } from "react-icons/pi";
-import { apps, games, type Project } from "../projects";
+import { apps, type Comparison, games, type Project } from "../projects";
+import redSalt from "../screens/red-salt.webp";
 import WorldMap from "./world-map";
 
 function Install({ command }: { command: string }) {
@@ -52,61 +53,133 @@ function Install({ command }: { command: string }) {
 	);
 }
 
-function Benchmark({ data }: { data: Project["benchmark"] }) {
+function Compare({ data }: { data: Comparison }) {
 	const [index, setIndex] = useState(0);
-	const reading = data.readings[index];
-	const { unit, values, note, title } = reading;
-	const series = reading.series ?? data.series;
-	const source = reading.source ?? data.source;
+	const { series, source, unit, readings } = data;
+	const { values, note, title, commands, setup } = readings[index];
 	const largest = Math.max(...values);
 	return (
-		<div className="benchmark">
-			<div className="bench-heading">
-				<h3>Benchmarks</h3>
+		<div className="inset">
+			<div className="inset-heading">
+				<h3>{data.heading}</h3>
 				{source && (
 					<a href={source}>
-						Test details <PiArrowUpRightBold aria-hidden />
+						CLI source <PiArrowUpRightBold aria-hidden />
 					</a>
 				)}
 			</div>
-			<div className="metrics">
-				{data.readings.map(({ label }, i) => (
-					<button
-						aria-pressed={index === i}
-						key={label}
-						onClick={() => setIndex(i)}
-						type="button"
-					>
-						{label}
-					</button>
-				))}
-			</div>
+			{readings.length > 1 && (
+				<div className="metrics">
+					{readings.map(({ label }, i) => (
+						<button
+							aria-pressed={index === i}
+							key={label}
+							onClick={() => setIndex(i)}
+							type="button"
+						>
+							{label}
+						</button>
+					))}
+				</div>
+			)}
 			<div aria-live="polite" className="result">
 				<h4>{title}</h4>
-				{reading.series ? (
-					<strong className="distribution">
-						{values[0]} {unit} median
-					</strong>
-				) : (
-					<strong className="difference">
-						{((1 - values[0] / values[1]) * 100).toFixed(1)}%{" "}
-						{unit === "ms" ? "less time" : "smaller"}
-					</strong>
-				)}
+				<strong className="difference">
+					{((1 - values[0] / values[1]) * 100).toFixed(1)}%{" "}
+					{unit === "ms" ? "less time" : "smaller"}
+				</strong>
 				{values.map((v, i) => (
 					<div className="reading" key={series[i]}>
 						<span>{series[i]}</span>
 						<strong>
-							{v.toLocaleString("en-US")} {unit}
+							{v} {unit}
 						</strong>
 						<div>
 							<i style={{ width: `${(100 * v) / largest}%` }} />
 						</div>
 					</div>
 				))}
-				{note && <p>{note}</p>}
+				<p>{note}</p>
 			</div>
+			{commands && (
+				<details>
+					<summary>Commands and setup</summary>
+					<p>{setup}</p>
+					{commands.map((command, i) => (
+						<div key={command}>
+							{series[i]}
+							<code>{command}</code>
+						</div>
+					))}
+				</details>
+			)}
 			<p className="method">{data.method}</p>
+		</div>
+	);
+}
+
+const towns = [
+	["West Wells", 284, 758],
+	["Quarry", 395, 230],
+	["Salt Market", 640, 512],
+	["Kilns", 885, 794],
+	["East Gate", 996, 266],
+] as const;
+
+function RedSalt() {
+	return (
+		<div className="inset">
+			<div className="inset-heading">
+				<h3>Red Salt</h3>
+				<a href="https://github.com/izadoesdev/Holdfast/blob/v1.4.0/MANUAL.md#breakthrough">
+					Field manual <PiArrowUpRightBold aria-hidden />
+				</a>
+			</div>
+			<div className="red-salt">
+				<Image
+					alt="Roads connecting the five towns on Red Salt"
+					src={redSalt}
+					unoptimized
+				/>
+				{towns.map(([name, x, y]) => (
+					<span
+						key={name}
+						style={{
+							left: `${(100 * x) / 1280}%`,
+							top: `${(100 * y) / 1024}%`,
+						}}
+					>
+						{name}
+					</span>
+				))}
+			</div>
+			<p>
+				In Breakthrough, hold a block in Quarry, Salt Market or Kilns while two
+				squads reach East Gate on foot.
+			</p>
+		</div>
+	);
+}
+
+function Shipyard() {
+	return (
+		<div className="inset">
+			<h3>Capacity before upgrades</h3>
+			<div className="harbour" />
+			<dl>
+				<div>
+					<dt>Rowboat</dt>
+					<dd>4 fish</dd>
+				</div>
+				<div>
+					<dt>Trawler</dt>
+					<dd>18 fish</dd>
+				</div>
+				<div>
+					<dt>Ocean Liner</dt>
+					<dd>64 fish</dd>
+				</div>
+			</dl>
 		</div>
 	);
 }
@@ -175,7 +248,7 @@ function ProjectEntry({ project }: { project: Project }) {
 		screen,
 		screenshot,
 		facts,
-		benchmark,
+		comparison,
 	} = project;
 	return (
 		<li>
@@ -242,7 +315,15 @@ function ProjectEntry({ project }: { project: Project }) {
 						<p className="tip">{tip}</p>
 					</div>
 					<div className="data">
-						<Benchmark data={benchmark} />
+						{comparison && <Compare data={comparison} />}
+						{id === "holdfast" && <RedSalt />}
+						{id === "bobber" && <Shipyard />}
+						{id === "databuddy" && (
+							<div className="traffic">
+								<h3>Databuddy’s website traffic</h3>
+								<p>Dec 12–18, 2026 vs. the previous week</p>
+							</div>
+						)}
 						<dl>
 							{facts.map(([label, value]) => (
 								<div key={label}>
@@ -373,7 +454,7 @@ export function Library() {
 					</div>
 				))}
 				<div className="panel" inert={index !== 2}>
-					<WorldMap />
+					<WorldMap active={index === 2} />
 				</div>
 			</div>
 		</section>

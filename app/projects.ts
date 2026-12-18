@@ -5,13 +5,19 @@ import holdfast from "./screens/holdfast.webp";
 import needle from "./screens/needle.webp";
 import raster from "./screens/raster.webp";
 
-type Reading = {
-	label: string;
-	title: string;
-	values: [number, number];
-	series?: [string, string];
-	unit: "ms" | "MB" | "kB";
-	note?: string;
+export type Comparison = {
+	heading: string;
+	series: [string, string];
+	unit: "ms" | "MB";
+	readings: {
+		label: string;
+		title: string;
+		values: [number, number];
+		note: string;
+		commands?: [string, string];
+		setup?: string;
+	}[];
+	method: string;
 	source?: string;
 };
 
@@ -28,12 +34,7 @@ export type Project = {
 	links?: { label: string; href: string }[];
 	install?: string;
 	facts: [string, string][];
-	benchmark: {
-		series: [string, string];
-		readings: Reading[];
-		method: string;
-		source?: string;
-	};
+	comparison?: Comparison;
 };
 
 export const apps: Project[] = [
@@ -54,40 +55,12 @@ export const apps: Project[] = [
 			{ label: "View demo", href: "https://www.databuddy.cc/demo" },
 		],
 		facts: [
-			["Recorder", "Recount"],
-			["Test page", "1,000 products"],
-			["Browser", "Chromium"],
+			["Pageviews", "2.8K · +22%"],
+			["Sessions", "2.1K · +14%"],
+			["Visitors", "1.8K · +21%"],
+			["Bounce rate", "55% · −4.5 pts"],
+			["Session duration", "23s · +199%"],
 		],
-		benchmark: {
-			series: ["Recount", "rrweb"],
-			readings: [
-				{
-					label: "Startup",
-					title: "Session recorder startup",
-					values: [1.845, 5.94],
-					unit: "ms",
-					note: "Median time to capture the first snapshot and start listening for changes.",
-				},
-				{
-					label: "Memory",
-					title: "Heap per snapshot",
-					values: [397.907, 1218.689],
-					unit: "kB",
-					note: "Average memory retained per page snapshot across 32 snapshots.",
-				},
-				{
-					label: "Replay",
-					title: "Eight jumps in one recording",
-					values: [11.13, 122.41],
-					unit: "ms",
-					note: "Time to seek across edits in the same recorded session.",
-				},
-			],
-			method:
-				"Recount 1.1.0 and rrweb 2.4.0 on an M4 Max. Recount supports a smaller set of playback features.",
-			source:
-				"https://github.com/databuddy-analytics/recount/blob/2ffe0f01aad045e403ea81be712b6b08a5267484/README.md#benchmarks",
-		},
 	},
 	{
 		id: "raster",
@@ -113,30 +86,40 @@ export const apps: Project[] = [
 			["Installed", "9 MB"],
 			["Built with", "Rust · GPUI"],
 		],
-		benchmark: {
-			series: ["Optimized", "Before"],
+		comparison: {
+			heading: "CLI benchmarks",
+			series: ["With Raster", "Without Raster"],
+			unit: "ms",
 			readings: [
 				{
+					label: "Memory",
+					title: "Find the 3 processes using the most memory",
+					values: [32.28, 556.11],
+					note: "Raster and macOS top returned the same three processes in the same order in all 12 pairs.",
+					commands: [
+						"raster top --fresh --fields pid,memory_bytes --limit 3",
+						"/usr/bin/top -l 1 -n 3 -o mem -stats pid,mem -F",
+					],
+					setup:
+						"Timed from launch through reading the process IDs. The tools took turns going first. Both ranked processes by physical memory footprint.",
+				},
+				{
 					label: "Project",
-					title: "Read a Git project’s memory use",
-					values: [7.56, 32.9],
-					unit: "ms",
-				},
-				{
-					label: "SSH",
-					title: "Read CPU and memory over SSH",
-					values: [24.32, 65.56],
-					unit: "ms",
-				},
-				{
-					label: "Processes",
-					title: "Find the two largest Linux processes",
-					values: [25.37, 66.68],
-					unit: "ms",
+					title: "Count processes in a Git project",
+					values: [15.03, 158.85],
+					note: "Raster and macOS lsof with awk both counted 21 processes in this site’s checkout in all 21 pairs.",
+					commands: [
+						'raster top --by project --name "$repo" --sort memory --fields processes',
+						`lsof -nP -d cwd -Fn | awk -v r="n$repo" '$0 == r || index($0, r "/") == 1 {n++} END {print n+0}'`,
+					],
+					setup:
+						'From a checkout with no nested repositories, run export repo="$PWD" then cd /tmp. Timed each shell command through exit in random order.',
 				},
 			],
 			method:
-				"Local Raster CLI development builds on an M4 Max. Median of nine interleaved runs per build after warmup. The 0.2.2 download predates the CLI.",
+				"Median after two warm-up pairs on an M4 Max running macOS 26.5.1. The CLI is in the 0.3.0 development build. The 0.2.2 download is the desktop app only.",
+			source:
+				"https://github.com/izadoesdev/Raster/tree/8024ecaade3ee87ed521e537009aaaecfbd8677b#cli-and-coding-agents",
 		},
 	},
 	{
@@ -156,23 +139,16 @@ export const apps: Project[] = [
 			["Audio helper", "25.2 MB"],
 			["Built with", "Rust · GPUI"],
 		],
-		benchmark: {
+		comparison: {
+			heading: "Disk space",
 			series: ["B-Side + helper", "Spotify"],
+			unit: "MB",
 			readings: [
 				{
 					label: "Disk space",
 					title: "Installed app size",
 					values: [42.59, 458.15],
-					unit: "MB",
 					note: "B-Side 0.2.0 includes the Soloist playback helper. Spotify 1.3.14.3042 includes its full desktop feature set.",
-				},
-				{
-					label: "Cover art",
-					title: "Decode a cached album cover",
-					series: ["Median", "95th percentile"],
-					values: [1.1, 1.269],
-					unit: "ms",
-					note: "Third pass through 200 cached covers in a Needle 0.1.0 release build.",
 				},
 			],
 			method:
@@ -191,7 +167,7 @@ export const games: Project[] = [
 		platform: "Browser · WebGL 2 · Preact",
 		description:
 			"Sail, fish, fight pirates and upgrade your boat as you restore Alderhaven in your browser.",
-		tip: "A rowboat holds four fish, while an Ocean Liner holds 64 before upgrades.",
+		tip: "Sell fish to upgrade your boat and increase its cargo capacity.",
 		screen: "A boat sailing off the coast of Alderhaven in Bobber Run",
 		links: [
 			{ label: "Play in browser", href: "https://bobber.databuddy.cc/" },
@@ -202,40 +178,6 @@ export const games: Project[] = [
 			["Legendary fish", "5"],
 			["Boats", "23"],
 		],
-		benchmark: {
-			series: ["Optimized", "Before"],
-			readings: [
-				{
-					label: "Dock",
-					title: "Time to open the dock",
-					values: [22, 127],
-					unit: "ms",
-					note: "The game now checks nearby coves as the boat approaches port.",
-					source:
-						"https://github.com/izadoesdev/bobber-run/commit/7cc5e2f2c25c0a5a9cb368a98d1876f02d4b06ba",
-				},
-				{
-					label: "Logbook",
-					title: "Time to open the logbook",
-					values: [11.6, 107.2],
-					unit: "ms",
-					note: "The game prepares voxel icons in small batches while the browser is idle.",
-					source:
-						"https://github.com/izadoesdev/bobber-run/commit/d462d26e3e9132d774d8215645de4a54aa8b41c1",
-				},
-				{
-					label: "Journal",
-					title: "Time to open the journal",
-					values: [16.7, 70.1],
-					unit: "ms",
-					note: "The journal loads portraits when you expand a group.",
-					source:
-						"https://github.com/izadoesdev/bobber-run/commit/2368a23ebd76fec7f8d246a9686956da96591d96",
-				},
-			],
-			method:
-				"Median first open including layout. Each change was tested in three paired production runs with 4× CPU throttling.",
-		},
 	},
 	{
 		id: "holdfast",
@@ -264,32 +206,5 @@ export const games: Project[] = [
 			["Factions", "3"],
 			["Game modes", "4"],
 		],
-		benchmark: {
-			series: ["Optimized", "Before"],
-			readings: [
-				{
-					label: "Average",
-					title: "Average simulation tick",
-					values: [0.22, 0.25],
-					unit: "ms",
-				},
-				{
-					label: "Slowest 1%",
-					title: "99th percentile tick",
-					values: [0.64, 1.2],
-					unit: "ms",
-				},
-				{
-					label: "Peak",
-					title: "Slowest simulation tick",
-					values: [1.77, 3.94],
-					unit: "ms",
-				},
-			],
-			method:
-				"Two armies fighting, digging and moving supplies at 4× speed. Each tick advances the simulation. Rendering time is excluded.",
-			source:
-				"https://github.com/izadoesdev/Holdfast/commit/923ce09bfe1ff129892989ab5d27d87f3059f2ec",
-		},
 	},
 ];

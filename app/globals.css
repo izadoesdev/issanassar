@@ -719,7 +719,7 @@ dialog::backdrop {
 }
 .overview,
 .data,
-.benchmark {
+.inset {
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
@@ -754,13 +754,13 @@ dialog::backdrop {
 	font-size: 14px;
 	color: var(--secondary);
 }
-.benchmark {
+.inset {
 	background: var(--background);
 	border-radius: 14px;
 	padding: 18px;
 }
-.bench-heading,
-.bench-heading a,
+.inset-heading,
+.inset-heading a,
 .metrics,
 .reading,
 dl div {
@@ -769,11 +769,11 @@ dl div {
 	justify-content: space-between;
 	gap: 6px;
 }
-.bench-heading a {
+.inset-heading a {
 	color: var(--secondary);
 	font-size: 13px;
 }
-.bench-heading a:hover {
+.inset-heading a:hover {
 	color: var(--text);
 }
 .metrics {
@@ -802,7 +802,6 @@ dl div {
 	font-weight: 550;
 	letter-spacing: -0.012em;
 }
-.distribution,
 .difference {
 	color: var(--mint);
 	font-size: 21px;
@@ -844,13 +843,59 @@ dl div {
 		transition: width 0.26s ease;
 	}
 }
-.result p,
-.method {
+.inset p,
+.inset details,
+.traffic p {
 	font-size: 13px;
 	line-height: 1.5;
 }
+.inset summary {
+	cursor: pointer;
+	color: var(--mint);
+	user-select: none;
+}
+.inset details :is(p, div) {
+	margin-top: 10px;
+}
+.inset code {
+	display: block;
+	margin-top: 4px;
+	color: var(--secondary);
+	overflow-wrap: anywhere;
+	user-select: all;
+	font-size: 12px;
+}
+.traffic p {
+	margin-top: 4px;
+}
+.red-salt {
+	position: relative;
+}
+.red-salt img {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: 8px;
+}
+.red-salt span {
+	position: absolute;
+	transform: translate(-50%, -50%);
+	border-radius: 4px;
+	font-size: 12px;
+	font-weight: 550;
+	padding: 2px 5px;
+	white-space: nowrap;
+	background: #211910e8;
+	color: #fff5db;
+}
+.harbour {
+	aspect-ratio: 180 / 76;
+	border-radius: 8px;
+	background:
+		url("/bobber.svg") center 65% / 18% auto no-repeat,
+		url("/roadstead.svg") center / cover;
+}
 .result p {
-	min-height: 3lh;
 	margin-top: 16px;
 }
 .method {
@@ -1018,7 +1063,7 @@ dl div:last-child {
 	.metrics button {
 		font-size: 12px;
 	}
-	.benchmark {
+	.inset {
 		padding: 14px;
 	}
 }
@@ -1042,21 +1087,15 @@ dl div:last-child {
 	display: grid;
 	place-items: center;
 	overflow: hidden;
-	background:
-		radial-gradient(ellipse at 28% 19%, #101e33, transparent 69%), #050911;
+	background: #111415;
 }
-.sky:before {
+.sky::before {
 	content: "";
 	position: absolute;
 	inset: 0;
-	opacity: 0.55;
 	background:
-		radial-gradient(ellipse at 13% 29%, #cbdcff 0.5px, transparent 1px) 0 0 /
-		89px 103px,
-		radial-gradient(ellipse at 31% 25%, #badcff 0.4px, transparent 0.85px) 0 0 /
-		43px 59px,
-		radial-gradient(ellipse at 87% 88%, #89b4ea 0.3px, transparent 1px) 0 0 /
-		68px 41px;
+		radial-gradient(#8fd7b736 0.8px, transparent 1px) center / 16px 16px;
+	mask-image: radial-gradient(ellipse at center, transparent 34%, black);
 }
 .globe,
 .earth {
@@ -1064,7 +1103,7 @@ dl div:last-child {
 	width: 100%;
 	height: auto;
 	aspect-ratio: 500 / 370;
-	touch-action: none;
+	touch-action: pan-y pinch-zoom;
 }
 .globe {
 	cursor: grab;
@@ -1074,7 +1113,7 @@ dl div:last-child {
 	cursor: grabbing;
 }
 .selected-country {
-	fill: #65e6bc38;
+	fill: #18a66caa;
 	stroke: var(--mint);
 	stroke-width: 1.25;
 }
@@ -1086,26 +1125,37 @@ dl div:last-child {
 	fill: #9dbfff;
 }
 .pin path {
-	stroke: #cfffee;
-	stroke-width: 0.85;
+	stroke: #101815;
+	stroke-width: 3;
 	fill: none;
+}
+.pin path + path {
+	stroke: #dfebea;
+	stroke-width: 1;
 }
 .pin text {
 	fill: white;
 	paint-order: stroke;
-	stroke: #060b16bd;
-	stroke-width: 3px;
+	stroke: #101815eb;
+	stroke-width: 4px;
 	font-size: 15px;
 	font-weight: 580;
 }
-.credit {
-	font-size: 12px;
-	color: var(--muted);
+.map-help {
 	margin-top: auto;
-	align-self: flex-start;
+	color: var(--muted);
+	font-size: 12px;
 }
-.credit:hover {
-	color: var(--text);
+.map-help span:last-child {
+	display: none;
+}
+@media (pointer: coarse) {
+	.map-help span:first-child {
+		display: none;
+	}
+	.map-help span:last-child {
+		display: block;
+	}
 }
 .location {
 	position: absolute;
@@ -1188,13 +1238,19 @@ dl div:last-child {
 	color: var(--muted);
 	flex-shrink: 0;
 }
-.places li button:is(:hover, [aria-pressed="true"]) {
+.places li button:disabled {
+	cursor: default;
+}
+.places li button:enabled:is(:hover, [aria-pressed="true"]) {
 	background: #2e2e33;
 }
 .places li span {
 	font-size: 20px;
 }
 @media (max-width: 690px) {
+	.pin text {
+		font-size: 18px;
+	}
 	.atlas {
 		grid-template-columns: 100%;
 	}
