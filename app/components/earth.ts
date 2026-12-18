@@ -1,48 +1,87 @@
-// One textured disk. Invert the same orthographic projection used for the pins.
+import { geoEquirectangular, geoPath } from "d3-geo";
+import type { MultiPolygon, Polygon } from "geojson";
+
+// Project the coastlines once. The screen-space dither stays still as land moves.
 const fragment = `#version 300 es
 precision highp float;
-uniform sampler2D photo;
+uniform sampler2D land;
 uniform vec3 camera;
 uniform vec2 size;
 out vec4 color;
+
+const float bayer[16] = float[16](
+   0., 8., 2.,10.,
+  12., 4.,14., 6.,
+   3.,11., 1., 9.,
+  15., 7.,13., 5.
+);
 void main() {
   vec2 p = (gl_FragCoord.xy - size * .5) / camera.z;
   float r = length(p);
-  float sun = max(0., dot(p, vec2(-.65,.76)));
-  vec3 sky = mix(vec3(.11,.34,.66), vec3(.6,.85,1.), sun);
-  if (r > 1.) {
-    float halo = exp(-(r - 1.) * 21.) * (.28 + .65 * sun);
-    color = vec4(sky, halo);
-    return;
-  }
-  float z = sqrt(1. - r*r);
+  if (r > 1.) {color = vec4(0.); return;}
+  float z = sqrt(max(0.,1.-r*r));
   float y = p.y*cos(camera.y) + z*sin(camera.y);
   float x = z*cos(camera.y) - p.y*sin(camera.y);
-  vec2 uv = vec2(.5 + (atan(p.x, x) + camera.x) / 6.2831853,
-                 .5 - asin(clamp(y,-1.,1.)) / 3.14159265);
-  // The lower half holds the high-resolution 14–54°E, 20–40°N inset.
-  vec2 closeup = (vec2(fract(uv.x) * 360. - 194., uv.y * 180. - 50.)) / vec2(40.,20.);
-  vec2 edge = min(closeup,1. - closeup);
-  float blend = smoothstep(0., .06, min(edge.x, edge.y));
-  vec3 globe = texture(photo, uv * vec2(1.,.5)).rgb;
-  vec3 detail = texture(photo, vec2(closeup.x, .5 + .5 * closeup.y)).rgb;
-  vec3 earth = mix(globe, detail, blend);
-  earth = earth * vec3(1.35, 1.32, 1.35) + vec3(.01,.027,.065);
-  earth += sky * (pow(1.-z, 3.) * (.56 + sun) + .14 * sun);
-  color = vec4(earth, 1.);
+  vec2 angle = vec2(atan(p.x, x) + camera.x, asin(clamp(y,-1.,1.)));
+  vec2 uv = vec2(.5) + angle / vec2(6.2831853,-3.14159265);
+  float continent = texture(land,uv).r;
+
+  ivec2 pixel = ivec2(gl_FragCoord.xy / 3.) % 4;
+  float threshold = (bayer[pixel.x + 4*pixel.y]+.5)/16.;
+  float level = clamp(.43 + dot(vec3(p,z),vec3(-.35,.32,.16)), .14,.93);
+  float ink = step(threshold,level);
+  vec3 paper = vec3(.06,.085,.09);
+  vec3 water = paper + vec3(.055,.08,.075)*ink;
+  vec2 lines = abs(sin(angle*9.));
+  vec2 grid = 1. - smoothstep(vec2(0.),max(fwidth(lines)*1.4,vec2(.001)),lines);
+  water += vec3(.10,.14,.13) * max(grid.x,grid.y) * z;
+  vec3 terrain = vec3(.11,.20,.19) + ink*vec3(.51,.67,.56);
+  vec3 rgb = mix(water, terrain, continent);
+  float edge = smoothstep(0.,2., (1.-r)*camera.z);
+  color = vec4(mix(vec3(.47,.68,.58),rgb,edge),1.);
 }`;
 
 export type View = { lng: number; lat: number; zoom: number };
 
+function drawLand(countries: (Polygon | MultiPolygon)[]) {
+	const map = document.createElement("canvas");
+	map.width = 3072;
+	map.height = map.width / 2;
+	const context = map.getContext("2d", { alpha: false });
+	if (!context) {
+		return null;
+	}
+	const paint = geoPath(
+		geoEquirectangular()
+			.translate([map.width / 2, map.height / 2])
+			.scale(map.width / (2 * Math.PI)),
+		context
+	);
+	context.fillStyle = "#fff";
+	context.strokeStyle = "#555";
+	context.lineWidth = 0.8;
+	for (const country of countries) {
+		context.beginPath();
+		paint(country);
+		context.fill();
+		context.stroke();
+	}
+	return map;
+}
+
 export function createEarth(
 	canvas: HTMLCanvasElement,
-	image: HTMLImageElement
+	countries: (Polygon | MultiPolygon)[]
 ) {
 	const gl = canvas.getContext("webgl2", {
 		premultipliedAlpha: false,
 		antialias: false,
 	});
-	if (!gl || gl.getParameter(gl.MAX_TEXTURE_SIZE) < image.naturalWidth) {
+	if (!gl) {
+		return null;
+	}
+	const image = drawLand(countries);
+	if (!image || gl.getParameter(gl.MAX_TEXTURE_SIZE) < image.width) {
 		return null;
 	}
 	const program = gl.createProgram();
@@ -78,7 +117,7 @@ export function createEarth(
 	const texture = gl.createTexture();
 	gl.bindTexture(gl.TEXTURE_2D, texture);
 	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-	gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
+	gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, image);
 	gl.generateMipmap(gl.TEXTURE_2D);
 	const camera = gl.getUniformLocation(program, "camera");
 	gl.uniform2f(

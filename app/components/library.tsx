@@ -403,7 +403,7 @@ function Library({ initialPath }: { initialPath: string }) {
 				))}
 				<div className="panel" inert={index !== 2}>
 					{WorldMap ? (
-						<WorldMap />
+						<WorldMap active={index === 2} />
 					) : (
 						<div className="atlas">
 							<div className="sky">
@@ -418,7 +418,7 @@ function Library({ initialPath }: { initialPath: string }) {
 							<div aria-hidden="true" className="places">
 								<div className="categories" />
 								<ul />
-								<div className="credit">&nbsp;</div>
+								<div className="map-help">&nbsp;</div>
 							</div>
 						</div>
 					)}

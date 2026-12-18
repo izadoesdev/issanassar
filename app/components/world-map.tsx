@@ -29,6 +29,10 @@ const wishlist =
 		" "
 	);
 const home = { lng: 33, lat: 31, zoom: 1 };
+const maxZoom = 15;
+const longitude = (degrees: number) => (((degrees % 360) + 540) % 360) - 180;
+const latitude = (degrees: number) => Math.max(-90, Math.min(90, degrees));
+const zoomLevel = (value: number) => Math.max(1, Math.min(maxZoom, value));
 
 function focusOn(country: Country): View {
 	// Fit nearby islands as well as the mainland, excluding distant territories.
@@ -57,7 +61,7 @@ function focusOn(country: Country): View {
 		zoom: Math.max(
 			1,
 			Math.min(
-				visited.includes(country.code) ? 15 : 5,
+				maxZoom,
 				177 / Math.max(-west, east),
 				115 / Math.max(-north, south)
 			)
@@ -110,11 +114,11 @@ function PinLabel({ name, label }: { name: string; label: [number, number] }) {
 	);
 }
 
-export default memo(function WorldMap() {
+export default memo(function WorldMap({ active }: { active: boolean }) {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const earth = useRef<ReturnType<typeof createEarth>>(null);
 	const [fallback, setFallback] = useState(false);
-	const [ready, setReady] = useState(false);
+	const scrollTarget = useRef<View | null>(null);
 	const [countries, setCountries] = useState<Country[]>([]);
 	const [error, setError] = useState(false);
 	const [view, setView] = useState(home);
@@ -138,29 +142,11 @@ export default memo(function WorldMap() {
 		surface?.addEventListener("webglcontextlost", () => setFallback(true), {
 			signal: controller.signal,
 		});
-		const image = new Image();
-		image.src = "/night.webp";
-		image
-			.decode()
-			.then(() => {
-				if (controller.signal.aborted || !canvas.current) {
-					return;
-				}
-				earth.current = createEarth(canvas.current, image);
-				if (earth.current) {
-					setReady(true);
-				} else {
-					setFallback(true);
-				}
-			})
-			.catch(() => {
-				if (!controller.signal.aborted) {
-					setFallback(true);
-				}
-			});
 		loadCountries(controller.signal)
 			.then((world) => {
-				if (!controller.signal.aborted) {
+				if (surface && !controller.signal.aborted) {
+					earth.current = createEarth(surface, world);
+					setFallback(!earth.current);
 					setCountries(world);
 				}
 			})
@@ -178,24 +164,33 @@ export default memo(function WorldMap() {
 	}, [error]);
 
 	useLayoutEffect(() => {
-		if (ready) {
+		if (!active) {
+			drag.current = null;
+			scrollTarget.current = null;
+			cancelAnimationFrame(flight.current);
+		} else if (countries.length) {
 			earth.current?.draw(view);
 		}
-	}, [ready, view]);
+	}, [active, countries, view]);
+
+	function stop() {
+		cancelAnimationFrame(flight.current);
+		scrollTarget.current = null;
+	}
 
 	function fly(to: View) {
-		cancelAnimationFrame(flight.current);
+		stop();
 		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
 			setView(to);
 			return;
 		}
 		const start = performance.now();
-		const dx = ((((to.lng - view.lng) % 360) + 540) % 360) - 180;
+		const dx = longitude(to.lng - view.lng);
 		function step(now: number) {
-			const t = Math.min(1, (now - start) / 480);
+			const t = Math.min(1, Math.max(0, (now - start) / 440));
 			const blend = t * t * (3 - 2 * t);
 			setView({
-				lng: view.lng + dx * blend,
+				lng: longitude(view.lng + dx * blend),
 				lat: view.lat + (to.lat - view.lat) * blend,
 				zoom: view.zoom * (to.zoom / view.zoom) ** blend,
 			});
@@ -205,6 +200,71 @@ export default memo(function WorldMap() {
 		}
 		flight.current = requestAnimationFrame(step);
 	}
+
+	// Trackpads can send several events between frames. Steer one animation.
+	function scroll(event: WheelEvent) {
+		if (event.metaKey || event.ctrlKey || drag.current || !event.cancelable) {
+			return;
+		}
+		const from = scrollTarget.current ?? view;
+		const sideways =
+			event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
+		const unit = [1, 16, 370][event.deltaMode] ?? 1;
+		const dx = event.deltaX || event.deltaY;
+		const next = sideways
+			? { ...from, lng: longitude(from.lng + (dx * unit * 0.28) / from.zoom) }
+			: {
+					...from,
+					zoom: zoomLevel(from.zoom * Math.exp(-event.deltaY * unit * 0.0035)),
+				};
+		if (next.zoom === from.zoom && next.lng === from.lng) {
+			return;
+		}
+		event.preventDefault();
+		if (sideways) {
+			setSelection(undefined);
+		}
+		easeTo(next);
+	}
+
+	function easeTo(next: View) {
+		if (scrollTarget.current) {
+			scrollTarget.current = next;
+			return;
+		}
+		stop();
+		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+			setView(next);
+			return;
+		}
+		scrollTarget.current = next;
+		let frame = view;
+		let last = performance.now();
+		function ease(now: number) {
+			const goal = scrollTarget.current;
+			if (!goal) {
+				return;
+			}
+			const turn = longitude(goal.lng - frame.lng);
+			const scale = Math.log(goal.zoom / frame.zoom);
+			if (Math.abs(turn) * goal.zoom < 0.04 && Math.abs(scale) < 0.0007) {
+				scrollTarget.current = null;
+				setView(goal);
+				return;
+			}
+			const amount = 1 - Math.exp(-Math.max(1, now - last) / 54);
+			last = now;
+			frame = {
+				...frame,
+				lng: longitude(frame.lng + turn * amount),
+				zoom: frame.zoom * Math.exp(scale * amount),
+			};
+			setView(frame);
+			flight.current = requestAnimationFrame(ease);
+		}
+		flight.current = requestAnimationFrame(ease);
+	}
+
 	function select(country?: Country) {
 		setSelection(country);
 		fly(country ? focusOn(country) : home);
@@ -214,8 +274,8 @@ export default memo(function WorldMap() {
 		.scale(161 * view.zoom)
 		.rotate([-view.lng, -view.lat]);
 	const path = geoPath(projection).digits(1);
-	const active = wishlistOpen ? wishlist : visited;
-	const items = active
+	const codes = wishlistOpen ? wishlist : visited;
+	const items = codes
 		.map((code) => countries.find((c) => c.code === code))
 		.filter((c) => c !== undefined);
 	const markers = selection ? [selection] : items;
@@ -231,10 +291,10 @@ export default memo(function WorldMap() {
 					ref={canvas}
 					width={1000}
 				/>
-				{countries.length && (ready || fallback) ? (
+				{countries.length ? (
 					<>
 						<svg
-							aria-label="Travel globe. Drag to rotate or select a country."
+							aria-label="Travel globe. Drag to rotate, scroll to zoom or choose a country from the list."
 							className="globe"
 							onPointerCancel={() => {
 								drag.current = null;
@@ -243,7 +303,7 @@ export default memo(function WorldMap() {
 								if (!event.isPrimary || event.button !== 0) {
 									return;
 								}
-								cancelAnimationFrame(flight.current);
+								stop();
 								const box = event.currentTarget.getBoundingClientRect();
 								const xy: [number, number] = [
 									((event.clientX - box.left) * 500) / box.width,
@@ -283,13 +343,8 @@ export default memo(function WorldMap() {
 								const speed =
 									145 / (event.currentTarget.clientHeight * last.origin.zoom);
 								setView({
-									lng:
-										((((last.origin.lng - dx * speed) % 360) + 540) % 360) -
-										180,
-									lat: Math.min(
-										90,
-										Math.max(-90, last.origin.lat + dy * speed)
-									),
+									lng: longitude(last.origin.lng - dx * speed),
+									lat: latitude(last.origin.lat + dy * speed),
 									zoom: last.origin.zoom,
 								});
 							}}
@@ -308,16 +363,28 @@ export default memo(function WorldMap() {
 									}
 								}
 							}}
+							onWheel={scroll}
 							role="img"
 							viewBox="0 0 500 370"
 						>
 							<title>Places I’ve visited and places I want to go</title>
 							{fallback && (
 								<>
+									<defs>
+										<pattern
+											height="4"
+											id="coast"
+											patternUnits="userSpaceOnUse"
+											width="4"
+										>
+											<rect fill="#243f36" height="4" width="4" />
+											<path d="M0 0h2v2H0zM2 2h2v2H2z" fill="#99d5b9" />
+										</pattern>
+									</defs>
 									<circle
 										cx="250"
 										cy="185"
-										fill="#122538"
+										fill="#152220"
 										r={161 * view.zoom}
 									/>
 									<path
@@ -327,8 +394,8 @@ export default memo(function WorldMap() {
 												geometries: countries,
 											}) ?? ""
 										}
-										fill="#405666"
-										stroke="#15273b"
+										fill="url(#coast)"
+										stroke="#17352b"
 										strokeWidth=".5"
 									/>
 								</>
@@ -365,10 +432,8 @@ export default memo(function WorldMap() {
 						<div className="zoom">
 							<button
 								aria-label="Zoom in"
-								disabled={view.zoom >= 20}
-								onClick={() =>
-									fly({ ...view, zoom: Math.min(view.zoom * 2, 20) })
-								}
+								disabled={view.zoom >= maxZoom}
+								onClick={() => fly({ ...view, zoom: zoomLevel(view.zoom * 2) })}
 								type="button"
 							>
 								<PiPlusBold aria-hidden />
@@ -376,9 +441,7 @@ export default memo(function WorldMap() {
 							<button
 								aria-label="Zoom out"
 								disabled={view.zoom <= 1}
-								onClick={() =>
-									fly({ ...view, zoom: Math.max(view.zoom / 2, 1) })
-								}
+								onClick={() => fly({ ...view, zoom: zoomLevel(view.zoom / 2) })}
 								type="button"
 							>
 								<PiMinusBold aria-hidden />
@@ -393,7 +456,7 @@ export default memo(function WorldMap() {
 							</button>
 						</div>
 						{selection && (
-							<strong className="location">
+							<strong aria-live="polite" className="location">
 								{flag(selection.code)} {selection.name}
 							</strong>
 						)}
@@ -403,7 +466,6 @@ export default memo(function WorldMap() {
 						{error ? (
 							<button
 								onClick={() => {
-									setReady(false);
 									setError(false);
 								}}
 								type="button"
@@ -454,12 +516,10 @@ export default memo(function WorldMap() {
 						</li>
 					))}
 				</ul>
-				<a
-					className="credit"
-					href="https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/"
-				>
-					Earth at night · NASA
-				</a>
+				<div className="map-help">
+					<span>Drag to spin · Scroll to zoom</span>
+					<span>Swipe to spin · Tap to explore</span>
+				</div>
 			</div>
 		</div>
 	);

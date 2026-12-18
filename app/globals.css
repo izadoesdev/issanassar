@@ -1042,21 +1042,15 @@ dl div:last-child {
 	display: grid;
 	place-items: center;
 	overflow: hidden;
-	background:
-		radial-gradient(ellipse at 28% 19%, #101e33, transparent 69%), #050911;
+	background: #111415;
 }
-.sky:before {
+.sky::before {
 	content: "";
 	position: absolute;
 	inset: 0;
-	opacity: 0.55;
 	background:
-		radial-gradient(ellipse at 13% 29%, #cbdcff 0.5px, transparent 1px) 0 0 /
-		89px 103px,
-		radial-gradient(ellipse at 31% 25%, #badcff 0.4px, transparent 0.85px) 0 0 /
-		43px 59px,
-		radial-gradient(ellipse at 87% 88%, #89b4ea 0.3px, transparent 1px) 0 0 /
-		68px 41px;
+		radial-gradient(#8fd7b736 0.8px, transparent 1px) center / 16px 16px;
+	mask-image: radial-gradient(ellipse at center, transparent 34%, black);
 }
 .globe,
 .earth {
@@ -1064,7 +1058,7 @@ dl div:last-child {
 	width: 100%;
 	height: auto;
 	aspect-ratio: 500 / 370;
-	touch-action: none;
+	touch-action: pan-y pinch-zoom;
 }
 .globe {
 	cursor: grab;
@@ -1074,7 +1068,7 @@ dl div:last-child {
 	cursor: grabbing;
 }
 .selected-country {
-	fill: #65e6bc38;
+	fill: #18a66caa;
 	stroke: var(--mint);
 	stroke-width: 1.25;
 }
@@ -1086,26 +1080,33 @@ dl div:last-child {
 	fill: #9dbfff;
 }
 .pin path {
-	stroke: #cfffee;
+	stroke: #dfebea;
 	stroke-width: 0.85;
 	fill: none;
 }
 .pin text {
 	fill: white;
 	paint-order: stroke;
-	stroke: #060b16bd;
-	stroke-width: 3px;
+	stroke: #101815eb;
+	stroke-width: 4px;
 	font-size: 15px;
 	font-weight: 580;
 }
-.credit {
-	font-size: 12px;
-	color: var(--muted);
+.map-help {
 	margin-top: auto;
-	align-self: flex-start;
+	color: var(--muted);
+	font-size: 12px;
 }
-.credit:hover {
-	color: var(--text);
+.map-help span:last-child {
+	display: none;
+}
+@media (pointer: coarse) {
+	.map-help span:first-child {
+		display: none;
+	}
+	.map-help span:last-child {
+		display: block;
+	}
 }
 .location {
 	position: absolute;
