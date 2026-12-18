@@ -9,7 +9,7 @@ const title = "Issa Nassar";
 const description =
 	"Palestinian developer, founder of Databuddy (YC F26), and maker of Mac apps and games.";
 const url = "https://www.izadoesdev.com/";
-const image = new URL("og-image.png", url).href;
+const image = new URL("og-image", url).href;
 const contributions = await getContributions();
 
 export default {
