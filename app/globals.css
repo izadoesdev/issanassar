@@ -849,7 +849,7 @@ dialog::backdrop {
 	border-color: #7caaf1;
 }
 .places ul {
-	max-height: 278px;
+	max-height: 272px;
 	overflow: auto;
 	scrollbar-width: thin;
 }
@@ -886,6 +886,8 @@ dialog::backdrop {
 		right: 8px;
 	}
 	.places ul {
+		/* Reserve the three visible rows while the globe loads. */
+		min-height: 132px;
 		max-height: 190px;
 	}
 	.places li button {
