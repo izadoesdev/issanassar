@@ -1,11 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-	/* config options here */
-	reactCompiler: true,
-	images: {
-		domains: ["cdn.countryflags.com"],
-	},
+	devIndicators: false,
 };
 
 export default nextConfig;
