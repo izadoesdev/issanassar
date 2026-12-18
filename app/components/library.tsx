@@ -1,125 +1,26 @@
 "use client";
 
-import Image, { type StaticImageData } from "next/image";
-import { useRef, useState } from "react";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
-	FiArrowUpRight,
-	FiCheck,
-	FiChevronRight,
-	FiCopy,
-	FiGrid,
-	FiList,
-	FiMaximize2,
-	FiX,
-} from "react-icons/fi";
-
-import bobber from "../screens/bobber.webp";
-import databuddy from "../screens/databuddy.webp";
-import holdfast from "../screens/holdfast.webp";
-import needle from "../screens/needle.webp";
-import raster from "../screens/raster.webp";
-
-type Project = {
-	id: string;
-	title: string;
-	subtitle: string;
-	info: string;
-	platform: string;
-	description: string;
-	screen: string;
-	screenshot: StaticImageData;
-	links?: { label: string; href: string }[];
-	install?: string;
-};
-
-const apps: Project[] = [
-	{
-		id: "databuddy",
-		screenshot: databuddy,
-		title: "Databuddy",
-		subtitle: "Product and revenue analytics",
-		info: "Web",
-		platform: "Web app · YC F26",
-		description:
-			"Databuddy investigates changes in signups, usage and revenue and explains why they happened in Slack.",
-		screen:
-			"Databuddy’s traffic overview with pageviews, sessions and visitors",
-		links: [
-			{ label: "Open Databuddy", href: "https://www.databuddy.cc" },
-			{ label: "View demo", href: "https://www.databuddy.cc/demo" },
-		],
-	},
-	{
-		id: "raster",
-		screenshot: raster,
-		title: "Raster",
-		subtitle: "Native Mac resource monitor",
-		info: "4 MB",
-		platform: "macOS 12+ · Apple silicon · 4 MB",
-		description:
-			"Monitor CPU, memory, disk and network usage by application on macOS. Connect to Linux and Windows machines over SSH.",
-		screen: "Raster showing CPU, memory, disk and network activity by app",
-		install: "brew install --cask izadoesdev/tap/raster",
-		links: [
-			{
-				label: "Download for Mac",
-				href: "https://github.com/izadoesdev/homebrew-tap/releases/download/raster-v0.2.2/Raster-0.2.2-arm64.zip",
-			},
-			{ label: "Source", href: "https://github.com/izadoesdev/raster" },
-		],
-	},
-	{
-		id: "needle",
-		screenshot: needle,
-		title: "Needle",
-		subtitle: "Native macOS Spotify player",
-		info: "16.4 MB",
-		platform: "macOS · 16.4 MB app · 41.6 MB with playback helper",
-		description:
-			"My personal Spotify player for macOS, with a mini player, dithered album art, playback queue and playlists.",
-		screen: "Needle’s album library and playback controls",
-	},
-];
-
-const gamesList: Project[] = [
-	{
-		id: "bobber",
-		screenshot: bobber,
-		title: "Bobber Run",
-		subtitle: "Sailing and fishing game",
-		info: "Web",
-		platform: "Browser · WebGL 2",
-		description:
-			"Sail and fish in your browser. Upgrade your boat, restore the town of Alderhaven and fight pirates.",
-		screen: "A boat sailing off the coast of Alderhaven in Bobber Run",
-		links: [
-			{ label: "Play in browser", href: "https://bobber.databuddy.cc/" },
-			{ label: "Source", href: "https://github.com/izadoesdev/bobber-run" },
-		],
-	},
-	{
-		id: "holdfast",
-		screenshot: holdfast,
-		title: "Holdfast",
-		subtitle: "Real-time strategy",
-		info: "Mac / Windows",
-		platform: "Mac · Windows · Solo or LAN",
-		description:
-			"Command squads, dig trenches and manage supply lines on Red Salt. Play solo or with up to four players over LAN.",
-		screen: "Holdfast troops and supply trucks in Salt Market on Red Salt",
-		links: [
-			{
-				label: "Mac · 214 MB",
-				href: "https://github.com/izadoesdev/Holdfast/releases/download/v1.4.0/Holdfast-Mac.dmg",
-			},
-			{
-				label: "Windows · 143 MB",
-				href: "https://github.com/izadoesdev/Holdfast/releases/download/v1.4.0/Holdfast-Windows.exe",
-			},
-			{ label: "Source", href: "https://github.com/izadoesdev/Holdfast" },
-		],
-	},
-];
+	PiArrowsOutSimple,
+	PiArrowUpRightBold,
+	PiCaretRightBold,
+	PiCheckBold,
+	PiCodeBold,
+	PiCopyBold,
+	PiDownloadSimpleBold,
+	PiGameControllerFill,
+	PiGlobeHemisphereEastFill,
+	PiGridFourFill,
+	PiListBold,
+	PiPlayFill,
+	PiSquaresFourFill,
+	PiXBold,
+} from "react-icons/pi";
+import { apps, games, type Project } from "../projects";
+import WorldMap from "./world-map";
 
 function Install({ command }: { command: string }) {
 	const [status, setStatus] = useState("Copy");
@@ -140,10 +41,122 @@ function Install({ command }: { command: string }) {
 				onClick={copy}
 				type="button"
 			>
-				{status === "Copied" ? <FiCheck aria-hidden /> : <FiCopy aria-hidden />}
+				{status === "Copied" ? (
+					<PiCheckBold aria-hidden />
+				) : (
+					<PiCopyBold aria-hidden />
+				)}
 				{status}
 			</button>
 		</div>
+	);
+}
+
+function Benchmark({ data }: { data: Project["benchmark"] }) {
+	const [index, setIndex] = useState(0);
+	const reading = data.readings[index];
+	const { unit, values, note, title } = reading;
+	const series = reading.series ?? data.series;
+	const source = reading.source ?? data.source;
+	const largest = Math.max(...values);
+	return (
+		<div className="benchmark">
+			<div className="bench-heading">
+				<h3>Benchmarks</h3>
+				{source && (
+					<a href={source}>
+						Test details <PiArrowUpRightBold aria-hidden />
+					</a>
+				)}
+			</div>
+			<div className="metrics">
+				{data.readings.map(({ label }, i) => (
+					<button
+						aria-pressed={index === i}
+						key={label}
+						onClick={() => setIndex(i)}
+						type="button"
+					>
+						{label}
+					</button>
+				))}
+			</div>
+			<div aria-live="polite" className="result">
+				<h4>{title}</h4>
+				{reading.series ? (
+					<strong className="distribution">
+						{values[0]} {unit} median
+					</strong>
+				) : (
+					<strong className="difference">
+						{((1 - values[0] / values[1]) * 100).toFixed(1)}%{" "}
+						{unit === "ms" ? "less time" : "smaller"}
+					</strong>
+				)}
+				{values.map((v, i) => (
+					<div className="reading" key={series[i]}>
+						<span>{series[i]}</span>
+						<strong>
+							{v.toLocaleString("en-US")} {unit}
+						</strong>
+						<div>
+							<i style={{ width: `${(100 * v) / largest}%` }} />
+						</div>
+					</div>
+				))}
+				{note && <p>{note}</p>}
+			</div>
+			<p className="method">{data.method}</p>
+		</div>
+	);
+}
+
+// Forty one-second whole-machine CPU samples captured with Raster.
+const samples = [
+	29.7, 26.1, 28.4, 27.4, 30, 16.5, 16.7, 10.5, 14.3, 12.3, 29.5, 14.5, 20.1,
+	20, 16.1, 17.3, 31.3, 28.9, 44.5, 35.1, 26.4, 21.7, 28.3, 28.9, 29.5, 25,
+	45.5, 28.4, 19.8, 16.8, 33.5, 10.1, 9.2, 16.3, 35.1, 22.3, 25.5, 24.6, 17.1,
+	42.7,
+];
+
+function Cover({ id }: { id: string }) {
+	return (
+		<span aria-hidden className={`cover ${id}`}>
+			{id === "databuddy" && (
+				<Image alt="" height={98} src="/databuddy.png" unoptimized width={98} />
+			)}
+			{id === "raster" && (
+				<span className="monitor">
+					<span>
+						CPU <b>{samples.at(-1)}%</b>
+					</span>
+					<svg viewBox="0 0 200 68">
+						<title>CPU sample</title>
+						{samples.map((value, i) => (
+							<path
+								d={`M${i * 5 + 2} 68v-${value * 1.42}`}
+								key={`${i}-${value}`}
+								stroke="currentColor"
+								strokeDasharray="3.8 1.2"
+								strokeWidth="4"
+							/>
+						))}
+					</svg>
+				</span>
+			)}
+			{id === "needle" && (
+				<span className="cassette">
+					<span className="label">
+						<b>B-SIDE</b>
+						<span>STEREO</span>
+					</span>
+					<span className="tape">
+						<i />
+						<i />
+					</span>
+				</span>
+			)}
+		</span>
 	);
 }
 
@@ -156,12 +169,14 @@ function ProjectEntry({ project }: { project: Project }) {
 		info,
 		platform,
 		description,
+		tip,
 		install,
 		links,
 		screen,
 		screenshot,
+		facts,
+		benchmark,
 	} = project;
-	const icon = `/${id}.${id === "bobber" ? "svg" : "png"}`;
 	return (
 		<li>
 			<button
@@ -170,64 +185,164 @@ function ProjectEntry({ project }: { project: Project }) {
 				onClick={() => dialog.current?.showModal()}
 				type="button"
 			>
-				<span className={`cover ${id}`}>
-					<Image alt="" height={120} src={icon} unoptimized width={120} />
-				</span>
+				<Cover id={id} />
 				<span className="caption">
 					<strong>{title}</strong>
 					<span>{info}</span>
 					<span>{subtitle}</span>
 				</span>
-				<FiChevronRight aria-hidden />
+				<PiCaretRightBold aria-hidden />
 			</button>
 			<dialog aria-labelledby={id} closedby="any" ref={dialog}>
-				<div className="detail">
-					<div className="titlebar">
-						<Image alt="" height={50} src={icon} unoptimized width={50} />
-						<div>
-							<h2 id={id}>{title}</h2>
-							<p>{platform}</p>
-						</div>
-						<form method="dialog">
-							<button aria-label="Close" type="submit">
-								<FiX aria-hidden />
-							</button>
-						</form>
+				<div className="titlebar">
+					<div>
+						<h2 id={id}>{title}</h2>
+						<p>{platform}</p>
 					</div>
-					<a
-						aria-label={`Open full-size screenshot of ${title}`}
-						className="screenshot"
-						href={screenshot.src}
-						rel="noreferrer"
-						target="_blank"
-					>
-						<Image alt={screen} src={screenshot} unoptimized />
-						<FiMaximize2 aria-hidden />
-					</a>
-					<p>{description}</p>
-					{install && <Install command={install} />}
-					{links && (
-						<div className="actions">
-							{links.map(({ href, label }) => (
-								<a href={href} key={href}>
-									{label}
-									<FiArrowUpRight aria-hidden />
-								</a>
+					<form method="dialog">
+						<button aria-label="Close" type="submit">
+							<PiXBold aria-hidden />
+						</button>
+					</form>
+				</div>
+				<div className="detail">
+					<div className="overview">
+						<a
+							aria-label={`Open full-size screenshot of ${title}`}
+							className="screenshot"
+							href={screenshot.src}
+							rel="noreferrer"
+							target="_blank"
+						>
+							<Image alt={screen} src={screenshot} unoptimized />
+							<PiArrowsOutSimple aria-hidden />
+						</a>
+						<p>{description}</p>
+						{install && <Install command={install} />}
+						{links && (
+							<div className="actions">
+								{links.map(({ href, label }) => {
+									let Icon = PiArrowUpRightBold;
+									if (href.includes("/releases/download/")) {
+										Icon = PiDownloadSimpleBold;
+									} else if (label === "Source") {
+										Icon = PiCodeBold;
+									} else if (id === "bobber") {
+										Icon = PiPlayFill;
+									}
+									return (
+										<a href={href} key={href}>
+											<Icon aria-hidden />
+											{label}
+										</a>
+									);
+								})}
+							</div>
+						)}
+						<p className="tip">{tip}</p>
+					</div>
+					<div className="data">
+						<Benchmark data={benchmark} />
+						<dl>
+							{facts.map(([label, value]) => (
+								<div key={label}>
+									<dt>{label}</dt>
+									<dd>{value}</dd>
+								</div>
 							))}
-						</div>
-					)}
+						</dl>
+					</div>
 				</div>
 			</dialog>
 		</li>
 	);
 }
 
-export function Library({ games }: { games: boolean }) {
+const tabs = [
+	{ name: "Apps", href: "/", grid: "grid", icon: PiSquaresFourFill },
+	{
+		name: "Games",
+		href: "/games",
+		grid: "grid games",
+		icon: PiGameControllerFill,
+	},
+	{ name: "Map", href: "/map", icon: PiGlobeHemisphereEastFill },
+];
+
+export function Library() {
+	const path = usePathname();
 	const [list, setList] = useState(false);
-	const grid = games ? "grid games" : "grid";
+	const deck = useRef<HTMLDivElement>(null);
+	const index = tabs.findIndex((tab) => tab.href === path);
+	useLayoutEffect(() => {
+		const container = deck.current;
+		if (!container) {
+			return;
+		}
+		// Follow the visible panel's natural height, even after a viewport resize.
+		let previous = container.offsetHeight;
+		const observer = new ResizeObserver((entries) => {
+			const active = entries.find((entry) => entry.contentRect.height > 0);
+			if (!active) {
+				return;
+			}
+			const next = active.contentRect.height;
+			const height = container.getBoundingClientRect().height;
+			const running = container.getAnimations();
+			if (
+				Math.abs(previous - next) > 1 &&
+				!window.matchMedia("(prefers-reduced-motion: reduce)").matches
+			) {
+				const from = running.length ? height : previous;
+				for (const animation of running) {
+					animation.cancel();
+				}
+				container.animate([{ height: `${from}px` }, { height: `${next}px` }], {
+					duration: 220,
+					easing: "cubic-bezier(.2,.8,.3,1)",
+				});
+			}
+			previous = next;
+		});
+		for (const panel of container.children) {
+			observer.observe(panel);
+		}
+		return () => observer.disconnect();
+	}, []);
 	return (
-		<>
-			<div className="views">
+		<section id="work">
+			<nav aria-label="Portfolio">
+				{tabs.map(({ name, href, icon: Icon }) => (
+					<a
+						aria-current={href === path ? "page" : undefined}
+						href={href}
+						key={name}
+						onClick={(event) => {
+							if (
+								event.metaKey ||
+								event.ctrlKey ||
+								event.altKey ||
+								event.shiftKey ||
+								event.button !== 0
+							) {
+								return;
+							}
+							event.preventDefault();
+							if (href !== window.location.pathname) {
+								window.history.pushState(null, "", href);
+							}
+						}}
+					>
+						<Icon aria-hidden />
+						{name}
+					</a>
+				))}
+				<span
+					className="slider"
+					style={{ transform: `translateX(${index * 100}%)` }}
+				/>
+			</nav>
+			<div className="views" inert={index === 2}>
 				<button
 					aria-label="Grid view"
 					aria-pressed={!list}
@@ -235,7 +350,7 @@ export function Library({ games }: { games: boolean }) {
 					title="Grid view"
 					type="button"
 				>
-					<FiGrid aria-hidden />
+					<PiGridFourFill aria-hidden />
 				</button>
 				<button
 					aria-label="List view"
@@ -244,14 +359,23 @@ export function Library({ games }: { games: boolean }) {
 					title="List view"
 					type="button"
 				>
-					<FiList aria-hidden />
+					<PiListBold aria-hidden />
 				</button>
 			</div>
-			<ul className={list ? "list" : grid}>
-				{(games ? gamesList : apps).map((project) => (
-					<ProjectEntry key={project.id} project={project} />
+			<div className="deck" ref={deck}>
+				{[apps, games].map((entries, i) => (
+					<div className="panel" inert={i !== index} key={tabs[i].href}>
+						<ul className={list ? "list" : tabs[i].grid}>
+							{entries.map((project) => (
+								<ProjectEntry key={project.id} project={project} />
+							))}
+						</ul>
+					</div>
 				))}
-			</ul>
-		</>
+				<div className="panel" inert={index !== 2}>
+					<WorldMap />
+				</div>
+			</div>
+		</section>
 	);
 }
