@@ -3,25 +3,33 @@
 import {
 	geoArea,
 	geoCentroid,
+	geoContains,
 	geoDistance,
-	geoGraticule10,
 	geoOrthographic,
 	geoPath,
 } from "d3-geo";
 import type { MultiPolygon, Polygon } from "geojson";
-import { useEffect, useRef, useState } from "react";
-import { FiCrosshair, FiMinus, FiPlus } from "react-icons/fi";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+	PiArrowCounterClockwiseBold,
+	PiCrosshairSimpleBold,
+	PiMinusBold,
+	PiPlusBold,
+} from "react-icons/pi";
+import { createEarth, type View } from "./earth";
 
-type Country = (Polygon | MultiPolygon) & { code: string; name: string };
-type View = { lng: number; lat: number; zoom: number };
+type Country = (Polygon | MultiPolygon) & {
+	code: string;
+	name: string;
+	center: [number, number];
+};
 
 const visited = ["PS", "JO", "EG"];
 const wishlist =
 	"AE US CA JP KR CN DE FR IT ES NL BE CH AT SE GB AU SG HK KZ RU GR FI NO DK IE PT ID MY LB CY TR".split(
 		" "
 	);
-const home = { lng: 34, lat: 29, zoom: 1 };
-const grid = geoGraticule10();
+const home = { lng: 33, lat: 31, zoom: 1 };
 
 function focusOn(country: Country): View {
 	// Fit nearby islands as well as the mainland, excluding distant territories.
@@ -49,7 +57,11 @@ function focusOn(country: Country): View {
 		lat,
 		zoom: Math.max(
 			1,
-			Math.min(18, 177 / Math.max(-west, east), 115 / Math.max(-north, south))
+			Math.min(
+				visited.includes(country.code) ? 15 : 5,
+				177 / Math.max(-west, east),
+				115 / Math.max(-north, south)
+			)
 		),
 	};
 }
@@ -60,7 +72,50 @@ function flag(code: string) {
 	);
 }
 
-export default function WorldMap() {
+async function loadCountries(signal: AbortSignal): Promise<Country[]> {
+	const response = await fetch("/countries.geojson", { signal });
+	if (!response.ok) {
+		throw new Error("Map unavailable");
+	}
+	const { geometries } = await response.json();
+	if (
+		!(
+			Array.isArray(geometries) &&
+			geometries.length &&
+			geometries.every((c) => c?.code && c.name && c.coordinates?.length)
+		)
+	) {
+		throw new Error("Empty map");
+	}
+	return geometries.map((c: Country) => ({ ...c, center: geoCentroid(c) }));
+}
+
+const offsets: Record<string, [number, number]> = {
+	PS: [-57, -42],
+	JO: [59, -12],
+	EG: [-52, 47],
+};
+
+function PinLabel({ name, label }: { name: string; label: [number, number] }) {
+	return (
+		<>
+			<path d={`M0,0 L${label[0]},${label[1]} h${Math.sign(label[0]) * 19}`} />
+			<text
+				textAnchor={label[0] < 0 ? "end" : "start"}
+				x={label[0] + Math.sign(label[0]) * 24}
+				y={label[1] + 5}
+			>
+				{name}
+			</text>
+		</>
+	);
+}
+
+export default memo(function WorldMap() {
+	const canvas = useRef<HTMLCanvasElement>(null);
+	const earth = useRef<ReturnType<typeof createEarth>>(null);
+	const [fallback, setFallback] = useState(false);
+	const [ready, setReady] = useState(false);
 	const [countries, setCountries] = useState<Country[]>([]);
 	const [error, setError] = useState(false);
 	const [view, setView] = useState(home);
@@ -71,7 +126,8 @@ export default function WorldMap() {
 		x: number;
 		y: number;
 		origin: View;
-		country?: Country;
+		point: [number, number] | null;
+		marker?: Country;
 	} | null>(null);
 
 	useEffect(() => {
@@ -79,32 +135,54 @@ export default function WorldMap() {
 			return;
 		}
 		const controller = new AbortController();
-		async function load() {
-			try {
-				const response = await fetch("/countries.geojson", {
-					signal: controller.signal,
-				});
-				if (!response.ok) {
-					throw new Error("Map unavailable");
+		const surface = canvas.current;
+		surface?.addEventListener("webglcontextlost", () => setFallback(true), {
+			signal: controller.signal,
+		});
+		const image = new Image();
+		image.src = "/night.webp";
+		image
+			.decode()
+			.then(() => {
+				if (controller.signal.aborted || !canvas.current) {
+					return;
 				}
-				const { geometries: world }: { geometries: Country[] } =
-					await response.json();
-				if (!(Array.isArray(world) && world.length)) {
-					throw new Error("Empty map");
+				earth.current = createEarth(canvas.current, image);
+				if (earth.current) {
+					setReady(true);
+				} else {
+					setFallback(true);
 				}
-				setCountries(world);
-			} catch {
+			})
+			.catch(() => {
+				if (!controller.signal.aborted) {
+					setFallback(true);
+				}
+			});
+		loadCountries(controller.signal)
+			.then((world) => {
+				if (!controller.signal.aborted) {
+					setCountries(world);
+				}
+			})
+			.catch(() => {
 				if (!controller.signal.aborted) {
 					setError(true);
 				}
-			}
-		}
-		load();
+			});
 		return () => {
 			controller.abort();
+			earth.current?.dispose();
+			earth.current = null;
 			cancelAnimationFrame(flight.current);
 		};
 	}, [error]);
+
+	useLayoutEffect(() => {
+		if (ready) {
+			earth.current?.draw(view);
+		}
+	}, [ready, view]);
 
 	function fly(to: View) {
 		cancelAnimationFrame(flight.current);
@@ -115,7 +193,7 @@ export default function WorldMap() {
 		const start = performance.now();
 		const dx = ((((to.lng - view.lng) % 360) + 540) % 360) - 180;
 		function step(now: number) {
-			const t = Math.min(1, (now - start) / 650);
+			const t = Math.min(1, (now - start) / 480);
 			const blend = t * t * (3 - 2 * t);
 			setView({
 				lng: view.lng + dx * blend,
@@ -135,21 +213,25 @@ export default function WorldMap() {
 	const projection = geoOrthographic()
 		.translate([250, 185])
 		.scale(161 * view.zoom)
-		.rotate([-view.lng, -view.lat])
-		.clipExtent([
-			[-150, -100],
-			[650, 470],
-		]);
+		.rotate([-view.lng, -view.lat]);
 	const path = geoPath(projection).digits(1);
-	const codes = wishlistOpen ? wishlist : visited;
-	const items = codes
+	const active = wishlistOpen ? wishlist : visited;
+	const items = active
 		.map((code) => countries.find((c) => c.code === code))
 		.filter((c) => c !== undefined);
-
+	const markers = selection ? [selection] : items;
+	const showLabels = !(selection || wishlistOpen) && view.zoom < 1.6;
 	return (
 		<div className="atlas">
 			<div className="sky">
-				{countries.length ? (
+				<canvas
+					aria-hidden
+					className="earth"
+					height={740}
+					ref={canvas}
+					width={1000}
+				/>
+				{countries.length && (ready || fallback) ? (
 					<>
 						<svg
 							aria-label="Travel globe. Drag to rotate or select a country."
@@ -158,17 +240,30 @@ export default function WorldMap() {
 								drag.current = null;
 							}}
 							onPointerDown={(event) => {
-								if (!event.isPrimary) {
+								if (!event.isPrimary || event.button !== 0) {
 									return;
 								}
 								cancelAnimationFrame(flight.current);
-								const id =
-									event.target instanceof SVGPathElement ? event.target.id : "";
+								const box = event.currentTarget.getBoundingClientRect();
+								const xy: [number, number] = [
+									((event.clientX - box.left) * 500) / box.width,
+									((event.clientY - box.top) * 370) / box.height,
+								];
+								const marker =
+									event.target instanceof Element &&
+									event.target
+										.closest("[data-code]")
+										?.getAttribute("data-code");
+								const point =
+									Math.hypot(xy[0] - 250, xy[1] - 185) <= 161 * view.zoom
+										? (projection.invert?.(xy) ?? null)
+										: null;
 								drag.current = {
 									x: event.clientX,
 									y: event.clientY,
 									origin: view,
-									country: countries.find((c) => c.code === id),
+									marker: countries.find((c) => c.code === marker),
+									point,
 								};
 								event.currentTarget.setPointerCapture(event.pointerId);
 							}}
@@ -182,7 +277,8 @@ export default function WorldMap() {
 								if (Math.hypot(dx, dy) < 4) {
 									return;
 								}
-								last.country = undefined;
+								last.point = null;
+								last.marker = undefined;
 								setSelection(undefined);
 								const speed =
 									145 / (event.currentTarget.clientHeight * last.origin.zoom);
@@ -201,61 +297,68 @@ export default function WorldMap() {
 								if (!event.isPrimary) {
 									return;
 								}
-								if (drag.current?.country) {
-									select(drag.current.country);
-								}
+								const { point, marker } = drag.current ?? {};
 								drag.current = null;
+								if (marker) {
+									select(marker);
+								} else if (point) {
+									const hit = countries.find((c) => geoContains(c, point));
+									if (hit) {
+										select(hit);
+									}
+								}
 							}}
 							role="img"
 							viewBox="0 0 500 370"
 						>
 							<title>Places I’ve visited and places I want to go</title>
-							<defs>
-								<radialGradient cx="38%" cy="30%" id="sea" r="74%">
-									<stop stopColor="#263445" />
-									<stop offset=".88" stopColor="#111923" />
-									<stop offset="1" stopColor="#284054" />
-								</radialGradient>
-								<pattern
-									height="3.4"
-									id="land"
-									patternUnits="userSpaceOnUse"
-									width="3.4"
-								>
-									<rect fill="#273746" height="3.4" width="3.4" />
-									<circle cx="1.7" cy="1.7" fill="#648292" r="1.17" />
-								</pattern>
-							</defs>
-							<circle
-								cx={250}
-								cy={185}
-								fill="url(#sea)"
-								r={161 * view.zoom}
-								stroke="#5b8194"
-							/>
-							<path
-								d={path(grid) ?? ""}
-								fill="none"
-								stroke="#9db3cb33"
-								strokeWidth=".5"
-							/>
-							{countries.map((country) => {
-								const d = path(country);
-								if (!d) {
+							{fallback && (
+								<>
+									<circle
+										cx="250"
+										cy="185"
+										fill="#122538"
+										r={161 * view.zoom}
+									/>
+									<path
+										d={
+											path({
+												type: "GeometryCollection",
+												geometries: countries,
+											}) ?? ""
+										}
+										fill="#405666"
+										stroke="#15273b"
+										strokeWidth=".5"
+									/>
+								</>
+							)}
+							{selection && (
+								<path className="selected-country" d={path(selection) ?? ""} />
+							)}
+							{markers.map((c) => {
+								const coords = c.center;
+								if (geoDistance(coords, [view.lng, view.lat]) > Math.PI / 2) {
 									return null;
 								}
+								const pos = projection(coords);
+								if (!pos) {
+									return null;
+								}
+								const label = showLabels && offsets[c.code];
+
 								return (
-									<path
-										className="land"
-										d={d}
-										data-selected={selection === country}
-										data-visited={visited.includes(country.code)}
-										data-wish={wishlist.includes(country.code)}
-										id={country.code}
-										key={country.code}
+									<g
+										className={visited.includes(c.code) ? "pin" : "pin wish"}
+										data-code={c.code}
+										key={c.code}
+										transform={`translate(${pos[0]},${pos[1]})`}
 									>
-										<title>{country.name}</title>
-									</path>
+										{label && <PinLabel label={label} name={c.name} />}
+										<circle opacity=".24" r={7} />
+										<circle r={3.5} stroke="#fff" strokeWidth="1" />
+										<title>{c.name}</title>
+									</g>
 								);
 							})}
 						</svg>
@@ -268,7 +371,7 @@ export default function WorldMap() {
 								}
 								type="button"
 							>
-								<FiPlus aria-hidden />
+								<PiPlusBold aria-hidden />
 							</button>
 							<button
 								aria-label="Zoom out"
@@ -278,7 +381,7 @@ export default function WorldMap() {
 								}
 								type="button"
 							>
-								<FiMinus aria-hidden />
+								<PiMinusBold aria-hidden />
 							</button>
 							<button
 								aria-label="Reset globe"
@@ -286,7 +389,7 @@ export default function WorldMap() {
 								title="Reset globe"
 								type="button"
 							>
-								<FiCrosshair aria-hidden />
+								<PiArrowCounterClockwiseBold aria-hidden />
 							</button>
 						</div>
 						{selection && (
@@ -300,6 +403,7 @@ export default function WorldMap() {
 						{error ? (
 							<button
 								onClick={() => {
+									setReady(false);
 									setError(false);
 								}}
 								type="button"
@@ -345,12 +449,18 @@ export default function WorldMap() {
 							>
 								<span aria-hidden>{flag(country.code)}</span>
 								{country.name}
-								<FiCrosshair aria-hidden />
+								<PiCrosshairSimpleBold aria-hidden />
 							</button>
 						</li>
 					))}
 				</ul>
+				<a
+					className="credit"
+					href="https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/"
+				>
+					Earth at night · NASA
+				</a>
 			</div>
 		</div>
 	);
-}
+});
