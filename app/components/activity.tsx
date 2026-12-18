@@ -1,7 +1,6 @@
-"use client";
-
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { FaPause, FaPlay } from "react-icons/fa6";
+import { island } from "../../folio";
 import type { getContributions } from "../contributions";
 
 type Calendar = Awaited<ReturnType<typeof getContributions>>;
@@ -27,7 +26,40 @@ function chime(context: AudioContext, level: number) {
 	tone.stop(now + 0.86);
 }
 
-export function Activity({ counts, start }: Calendar) {
+function Activity({ initial }: { initial: Calendar }) {
+	const [{ counts, start }, setCalendar] = useState(initial);
+	useEffect(() => {
+		// Static pages contain yesterday's data until the first UTC day boundary.
+		const today = new Date().setUTCHours(0, 0, 0, 0);
+		if (start + counts.length * 86_400_000 >= today) {
+			return;
+		}
+		const controller = new AbortController();
+		async function refresh() {
+			try {
+				const response = await fetch("/api/contributions", {
+					signal: controller.signal,
+				});
+				if (!response.ok) {
+					return;
+				}
+				const fresh: Calendar = await response.json();
+				if (
+					Number.isSafeInteger(fresh.start) &&
+					fresh.start > start &&
+					Array.isArray(fresh.counts) &&
+					fresh.counts.length === counts.length &&
+					fresh.counts.every((n) => Number.isSafeInteger(n) && n >= 0)
+				) {
+					setCalendar(fresh);
+				}
+			} catch {
+				// Keep the dated, playable build snapshot when offline.
+			}
+		}
+		refresh();
+		return () => controller.abort();
+	}, [start, counts.length]);
 	const audio = useRef<AudioContext | null>(null);
 	const [position, setPosition] = useState<number | null>(null);
 	const [hover, setHover] = useState<number | null>(null);
@@ -180,7 +212,7 @@ export function Activity({ counts, start }: Calendar) {
 					aria-valuetext={detail(index)}
 					max={last}
 					min="0"
-					onChange={(event) => {
+					onInput={(event) => {
 						setHover(null);
 						setPosition(event.currentTarget.valueAsNumber);
 					}}
@@ -200,3 +232,5 @@ export function Activity({ counts, start }: Calendar) {
 		</section>
 	);
 }
+
+export default island(import.meta, Activity);

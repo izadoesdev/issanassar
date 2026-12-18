@@ -1,8 +1,4 @@
-"use client";
-
-import Image from "next/image";
-import { usePathname } from "next/navigation";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import {
 	PiArrowsOutSimple,
 	PiArrowUpRightBold,
@@ -19,8 +15,8 @@ import {
 	PiSquaresFourFill,
 	PiXBold,
 } from "react-icons/pi";
+import { island } from "../../folio";
 import { apps, games, type Project } from "../projects";
-import WorldMap from "./world-map";
 
 function Install({ command }: { command: string }) {
 	const [status, setStatus] = useState("Copy");
@@ -123,7 +119,7 @@ function Cover({ id }: { id: string }) {
 	return (
 		<span aria-hidden className={`cover ${id}`}>
 			{id === "databuddy" && (
-				<Image alt="" height={98} src="/databuddy.png" unoptimized width={98} />
+				<img alt="" height={98} src="./public/databuddy.png" width={98} />
 			)}
 			{id === "raster" && (
 				<span className="monitor">
@@ -162,6 +158,7 @@ function Cover({ id }: { id: string }) {
 
 function ProjectEntry({ project }: { project: Project }) {
 	const dialog = useRef<HTMLDialogElement>(null);
+	const screenshot = `/screens/${project.id}.webp`;
 	const {
 		id,
 		title,
@@ -173,7 +170,6 @@ function ProjectEntry({ project }: { project: Project }) {
 		install,
 		links,
 		screen,
-		screenshot,
 		facts,
 		benchmark,
 	} = project;
@@ -210,11 +206,17 @@ function ProjectEntry({ project }: { project: Project }) {
 						<a
 							aria-label={`Open full-size screenshot of ${title}`}
 							className="screenshot"
-							href={screenshot.src}
+							href={screenshot}
 							rel="noreferrer"
 							target="_blank"
 						>
-							<Image alt={screen} src={screenshot} unoptimized />
+							{/* biome-ignore lint/nursery/useImageSize: Folio calculates height and srcset at build time. */}
+							<img
+								alt={screen}
+								loading="lazy"
+								src={`./public${screenshot}`}
+								width={512}
+							/>
 							<PiArrowsOutSimple aria-hidden />
 						</a>
 						<p>{description}</p>
@@ -258,7 +260,7 @@ function ProjectEntry({ project }: { project: Project }) {
 	);
 }
 
-const tabs = [
+export const tabs = [
 	{ name: "Apps", href: "/", grid: "grid", icon: PiSquaresFourFill },
 	{
 		name: "Games",
@@ -269,8 +271,34 @@ const tabs = [
 	{ name: "Map", href: "/map", icon: PiGlobeHemisphereEastFill },
 ];
 
-export function Library() {
-	const path = usePathname();
+const trailingSlash = /\/$/;
+
+function Library({ initialPath }: { initialPath: string }) {
+	const [path, setPath] = useState(initialPath);
+	const [WorldMap, setMap] = useState<typeof import("./world-map").default>();
+	const [failed, setFailed] = useState(false);
+	useEffect(() => {
+		function sync() {
+			const url = new URL(window.location.href);
+			if (url.pathname === "/" && url.searchParams.get("tab") === "map") {
+				url.searchParams.delete("tab");
+				url.pathname = "/map";
+				history.replaceState(null, "", url);
+			}
+			setPath(url.pathname.replace(trailingSlash, "") || "/");
+		}
+		sync();
+		window.addEventListener("popstate", sync);
+		return () => window.removeEventListener("popstate", sync);
+	}, []);
+	useEffect(() => {
+		if (path !== "/map" || WorldMap) {
+			return;
+		}
+		import("./world-map")
+			.then((module) => setMap(() => module.default))
+			.catch(() => setFailed(true));
+	}, [path, WorldMap]);
 	const [list, setList] = useState(false);
 	const deck = useRef<HTMLDivElement>(null);
 	const index = tabs.findIndex((tab) => tab.href === path);
@@ -328,8 +356,9 @@ export function Library() {
 								return;
 							}
 							event.preventDefault();
-							if (href !== window.location.pathname) {
+							if (href !== path) {
 								window.history.pushState(null, "", href);
+								setPath(href);
 							}
 						}}
 					>
@@ -373,9 +402,30 @@ export function Library() {
 					</div>
 				))}
 				<div className="panel" inert={index !== 2}>
-					<WorldMap />
+					{WorldMap ? (
+						<WorldMap />
+					) : (
+						<div className="atlas">
+							<div className="sky">
+								<output>
+									{failed ? (
+										<a href="/map">Couldn’t load the map. Try again</a>
+									) : (
+										"Loading globe…"
+									)}
+								</output>
+							</div>
+							<div aria-hidden="true" className="places">
+								<div className="categories" />
+								<ul />
+								<div className="credit">&nbsp;</div>
+							</div>
+						</div>
+					)}
 				</div>
 			</div>
 		</section>
 	);
 }
+
+export default island(import.meta, Library);

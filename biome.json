@@ -7,8 +7,9 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!node_modules", "!.next", "!dist", "!build"]
+    "includes": ["**", "!node_modules", "!.next", "!dist", "!build", "!folio"]
   },
+  "javascript": { "globals": ["HTMLRewriter"] },
   "formatter": {
     "enabled": true,
     "indentStyle": "tab",
@@ -23,10 +24,12 @@
       },
       "suspicious": {
         "noUnknownAtRules": "off"
+      },
+      "performance": {
+        "noImgElement": "off"
       }
     },
     "domains": {
-      "next": "recommended",
       "react": "recommended"
     }
   },

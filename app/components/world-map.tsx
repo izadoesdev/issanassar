@@ -1,5 +1,3 @@
-"use client";
-
 import {
 	geoArea,
 	geoCentroid,
@@ -9,7 +7,8 @@ import {
 	geoPath,
 } from "d3-geo";
 import type { MultiPolygon, Polygon } from "geojson";
-import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo } from "preact/compat";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import {
 	PiArrowCounterClockwiseBold,
 	PiCrosshairSimpleBold,
@@ -228,6 +227,7 @@ export default memo(function WorldMap() {
 					aria-hidden
 					className="earth"
 					height={740}
+					hidden={!countries.length || fallback}
 					ref={canvas}
 					width={1000}
 				/>

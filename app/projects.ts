@@ -1,10 +1,3 @@
-import type { StaticImageData } from "next/image";
-import bobber from "./screens/bobber.webp";
-import databuddy from "./screens/databuddy.webp";
-import holdfast from "./screens/holdfast.webp";
-import needle from "./screens/needle.webp";
-import raster from "./screens/raster.webp";
-
 type Reading = {
 	label: string;
 	title: string;
@@ -24,7 +17,6 @@ export type Project = {
 	description: string;
 	tip: string;
 	screen: string;
-	screenshot: StaticImageData;
 	links?: { label: string; href: string }[];
 	install?: string;
 	facts: [string, string][];
@@ -39,7 +31,6 @@ export type Project = {
 export const apps: Project[] = [
 	{
 		id: "databuddy",
-		screenshot: databuddy,
 		title: "Databuddy",
 		subtitle: "Product and revenue analytics",
 		info: "Web",
@@ -91,7 +82,6 @@ export const apps: Project[] = [
 	},
 	{
 		id: "raster",
-		screenshot: raster,
 		title: "Raster",
 		subtitle: "Native Mac resource monitor",
 		info: "4 MB",
@@ -141,7 +131,6 @@ export const apps: Project[] = [
 	},
 	{
 		id: "needle",
-		screenshot: needle,
 		title: "B-Side",
 		subtitle: "Spotify player · formerly Needle",
 		info: "42.6 MB",
@@ -184,7 +173,6 @@ export const apps: Project[] = [
 export const games: Project[] = [
 	{
 		id: "bobber",
-		screenshot: bobber,
 		title: "Bobber Run",
 		subtitle: "Sailing and fishing game",
 		info: "Web",
@@ -239,7 +227,6 @@ export const games: Project[] = [
 	},
 	{
 		id: "holdfast",
-		screenshot: holdfast,
 		title: "Holdfast",
 		subtitle: "Real-time strategy",
 		info: "Mac / Windows",

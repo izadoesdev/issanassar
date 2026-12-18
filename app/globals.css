@@ -452,7 +452,7 @@ ul {
 	background-position: center;
 	background-size: cover;
 }
-.databuddy {
+:where(.panel:not([inert])) .databuddy {
 	background-image: url("/valley.webp");
 }
 .databuddy img {
@@ -579,11 +579,11 @@ ul {
 		radial-gradient(#181818 46%, transparent 48%),
 		repeating-conic-gradient(#f6e6bf 0 15deg, #151617 16deg 60deg);
 }
-.bobber {
-	background-image: url("./screens/bobber.webp");
+:where(.panel:not([inert])) .bobber {
+	background-image: url("/screens/bobber.webp");
 }
-.holdfast {
-	background-image: url("./screens/holdfast.webp");
+:where(.panel:not([inert])) .holdfast {
+	background-image: url("/screens/holdfast.webp");
 }
 .games .cover {
 	aspect-ratio: 1.8;
@@ -1146,6 +1146,7 @@ dl div:last-child {
 	gap: 10px;
 }
 .categories {
+	min-height: 36px;
 	display: flex;
 	gap: 14px;
 	border-bottom: 1px solid var(--line);
@@ -1227,6 +1228,7 @@ dl div:last-child {
 	background: #7caaf1;
 }
 .sky output {
+	position: relative;
 	color: var(--secondary);
 	font-size: 14px;
 }
