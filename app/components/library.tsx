@@ -16,6 +16,7 @@ import {
 	PiXBold,
 } from "react-icons/pi";
 import { apps, type Comparison, games, type Project } from "../projects";
+import { changeText } from "./library.client";
 import { WorldMap } from "./world-map";
 
 function Install({ command }: { command: string }) {
@@ -31,9 +32,53 @@ function Install({ command }: { command: string }) {
 	);
 }
 
+function Plot({ samples }: { samples: [number[], number[]] }) {
+	const count = samples[0].length;
+	const peak = Math.max(...samples.flat());
+	return (
+		<div className="plot-pairs">
+			<div className="tracks" style={{ "--count": count }}>
+				<svg
+					aria-hidden="true"
+					preserveAspectRatio="none"
+					viewBox={`0 0 ${count * 10} 100`}
+				>
+					<title>Paired measurements</title>
+					{samples.map((row, side) => (
+						<path
+							d={row
+								.map(
+									(v, i) =>
+										`M${i * 10 + 3 + side * 4} 100v-${((v / peak) * 98).toFixed(2)}`
+								)
+								.join("")}
+							key={side ? "reference" : "app"}
+							stroke="currentColor"
+							strokeWidth="3.6"
+						/>
+					))}
+				</svg>
+				<input
+					aria-label="Inspect paired readings"
+					aria-valuetext="Median"
+					max={count}
+					min={0}
+					type="range"
+					value={0}
+				/>
+			</div>
+			<div className="sample-key">
+				<span>Median of {count}</span>
+				<span>Drag to inspect</span>
+			</div>
+		</div>
+	);
+}
+
 function Result({ data, index }: { data: Comparison; index: number }) {
 	const {
 		values,
+		samples,
 		note,
 		title,
 		difference,
@@ -42,22 +87,25 @@ function Result({ data, index }: { data: Comparison; index: number }) {
 	const { series } = data;
 	const largest = Math.max(...values);
 	return (
-		<div className="result" hidden={index !== 0}>
+		<div className="result" data-unit={unit} hidden={index !== 0}>
 			<h4>{title}</h4>
 			{difference && (
-				<strong className="difference">
-					{((1 - values[0] / values[1]) * 100).toFixed(1)}% {difference}
+				<strong className="difference" data-change={difference}>
+					{changeText(values[0], values[1], difference)}
 				</strong>
 			)}
+			{samples && <Plot samples={samples} />}
 			{values.map((v, i) => (
 				<div className="reading" key={series[i]}>
 					<span>{series[i]}</span>
-					<strong>
-						{v.toLocaleString("en-US")} {unit}
+					<strong data-values={samples?.[i].join(",")}>
+						{v.toLocaleString("en-US", { maximumFractionDigits: 2 })} {unit}
 					</strong>
-					<div>
-						<i style={{ width: `${(100 * v) / largest}%` }} />
-					</div>
+					{!samples && (
+						<div>
+							<i style={{ width: `${(100 * v) / largest}%` }} />
+						</div>
+					)}
 				</div>
 			))}
 			{note && <p>{note}</p>}
@@ -184,7 +232,7 @@ function Shipyard() {
 }
 
 // Forty one-second whole-machine CPU samples captured with Raster.
-const samples = [
+const cpuSamples = [
 	29.7, 26.1, 28.4, 27.4, 30, 16.5, 16.7, 10.5, 14.3, 12.3, 29.5, 14.5, 20.1,
 	20, 16.1, 17.3, 31.3, 28.9, 44.5, 35.1, 26.4, 21.7, 28.3, 28.9, 29.5, 25,
 	45.5, 28.4, 19.8, 16.8, 33.5, 10.1, 9.2, 16.3, 35.1, 22.3, 25.5, 24.6, 17.1,
@@ -224,18 +272,27 @@ function Cover({ id }: { id: string }) {
 					width={512}
 				/>
 			)}
+			{id === "strata" && (
+				<img
+					alt=""
+					height={196}
+					loading="lazy"
+					src="./public/strata.webp"
+					width={196}
+				/>
+			)}
 			{id === "halftone" && (
 				<img alt="" height={160} src="/halftone.svg" width={640} />
 			)}
 			{id === "raster" && (
 				<span className="monitor">
 					<span>
-						CPU <b>{samples.at(-1)}%</b>
+						CPU <b>{cpuSamples.at(-1)}%</b>
 					</span>
 					<svg viewBox="0 0 200 68">
 						<title>CPU sample</title>
 						<path
-							d={samples
+							d={cpuSamples
 								.map(
 									(value, i) => `M${i * 5 + 2} 68v-${(value * 1.42).toFixed(3)}`
 								)

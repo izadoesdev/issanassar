@@ -493,11 +493,19 @@ ul {
 }
 .grid {
 	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 20px;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 24px 20px;
 }
-.grid.games {
-	grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (min-width: 601px) {
+	.grid li {
+		grid-column: span 2;
+	}
+	.grid li:nth-last-child(-n + 2) {
+		grid-column: span 3;
+	}
+	.grid:not(.games) li:nth-last-child(-n + 2) {
+		--cover-ratio: 2.09;
+	}
 }
 .entry {
 	width: 100%;
@@ -510,7 +518,7 @@ ul {
 .cover {
 	grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 	width: 100%;
-	aspect-ratio: 1.32;
+	aspect-ratio: var(--cover-ratio, 1.32);
 	display: grid;
 	place-items: center;
 	position: relative;
@@ -544,6 +552,24 @@ ul {
 	height: auto;
 	mix-blend-mode: screen;
 	filter: drop-shadow(0 4px 8px #0008);
+}
+.strata {
+	background: repeating-linear-gradient(
+		154deg,
+		#fcba61 0 8%,
+		#ff9a4c 8% 16%,
+		#f47b40 16% 24%,
+		#e55c33 24% 32%,
+		#c6412a 32% 40%
+	);
+}
+.strata img {
+	width: 39%;
+	height: auto;
+	filter: drop-shadow(0 6px 12px #581b135e);
+}
+.list .strata img {
+	width: 65%;
 }
 .halftone {
 	background: #111110;
@@ -903,6 +929,9 @@ dl div {
 	margin-top: 2px;
 	font-weight: 560;
 }
+.difference.slower {
+	color: #ffb65a;
+}
 .reading {
 	flex-wrap: wrap;
 	gap: 8px;
@@ -930,6 +959,77 @@ dl div {
 }
 .reading:first-of-type i {
 	background: var(--mint);
+}
+.plot-pairs {
+	margin-top: 15px;
+}
+.tracks {
+	position: relative;
+	height: 92px;
+	overflow: hidden;
+	background: repeating-linear-gradient(
+		to top,
+		var(--line) 0 1px,
+		transparent 1px 25%
+	);
+}
+.tracks svg,
+.tracks input {
+	width: 100%;
+	height: 100%;
+}
+.tracks input {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	margin: 0;
+	cursor: crosshair;
+	touch-action: pan-y;
+}
+.tracks:has(:focus-visible) {
+	outline: 1px solid var(--mint);
+	outline-offset: 3px;
+}
+.tracks::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: calc(100% * var(--position, -1) / var(--count));
+	width: calc(100% / var(--count));
+	pointer-events: none;
+	background: #ffffff24;
+}
+.tracks path:first-of-type {
+	color: var(--mint);
+}
+.tracks path:last-of-type {
+	color: #a4b1e0;
+}
+.sample-key {
+	display: flex;
+	justify-content: space-between;
+	margin-top: 6px;
+	color: var(--muted);
+	font-size: 12px;
+}
+.plot-pairs ~ .reading {
+	margin-top: 8px;
+}
+.plot-pairs ~ .reading span::before {
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	margin-right: 7px;
+	border-radius: 2px;
+	background: #a4b1e0;
+	content: "";
+}
+.plot-pairs + .reading span::before {
+	background: var(--mint);
+}
+.plot-pairs + .reading strong {
+	color: var(--mint);
 }
 .inset p,
 .inset details,
@@ -1064,8 +1164,7 @@ dl div:last-child {
 }
 @media (max-width: 730px) {
 	.grid {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 14px;
+		gap: 18px 14px;
 	}
 	.caption {
 		font-size: 13px;
@@ -1102,6 +1201,9 @@ dl div:last-child {
 		width: 29%;
 		aspect-ratio: 1.14;
 		flex: none;
+	}
+	.grid .strata img {
+		width: 76%;
 	}
 	.grid:not(.games) .entry > svg {
 		display: block;

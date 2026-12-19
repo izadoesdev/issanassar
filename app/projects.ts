@@ -1,4 +1,32 @@
+import measurements from "../benchmarks/native.json" with { type: "json" };
 import { dependencies } from "../package.json";
+
+type Samples = [number[], number[]];
+
+export function measured(samples: number[][]): {
+	samples: Samples;
+	values: [number, number];
+} {
+	const [a, b] = samples;
+	if (
+		samples.length !== 2 ||
+		a.length < 2 ||
+		a.length !== b.length ||
+		samples.some((row) =>
+			row.some((value) => !Number.isFinite(value) || value <= 0)
+		)
+	) {
+		throw new Error("Expected paired benchmark readings");
+	}
+	function median(row: number[]) {
+		const sorted = row.toSorted((x, y) => x - y);
+		const mid = Math.floor(sorted.length / 2);
+		return sorted.length % 2
+			? sorted[mid]
+			: (sorted[mid - 1] + sorted[mid]) / 2;
+	}
+	return { samples: [a, b], values: [median(a), median(b)] };
+}
 
 export type Comparison = {
 	heading: string;
@@ -8,6 +36,7 @@ export type Comparison = {
 		label: string;
 		title: string;
 		values: [number, number] | [number, number, number];
+		samples?: Samples;
 		unit?: Comparison["unit"];
 		difference?: "less time" | "less memory" | "smaller";
 		note?: string;
@@ -31,6 +60,11 @@ export type Project = {
 	install?: string;
 	facts: [string, string][];
 	comparison?: Comparison;
+};
+
+const dataSource = {
+	label: "Raw data",
+	href: "https://github.com/izadoesdev/issanassar/blob/main/benchmarks/native.json",
 };
 
 const halftoneTag = dependencies.halftonejs.split("#")[1];
@@ -63,23 +97,24 @@ export const apps: Project[] = [
 		id: "raster",
 		title: "Raster",
 		subtitle: "Native Mac resource monitor",
-		info: "4 MB",
-		platform: "macOS 12+ · Apple silicon · 0.2.2",
+		info: "1.95 MB",
+		platform: "macOS 12+ · Apple silicon · 0.3.0",
 		description:
 			"See CPU, memory, disk and network usage by application on macOS, or connect to Linux and Windows machines over SSH.",
-		tip: "Click a spike to see which applications increased their resource usage over the previous ten seconds.",
+		tip: "Click a spike to see which apps drove it, or use the bundled CLI to check a project from your terminal.",
 		screen: "Raster showing CPU, memory, disk and network activity by app",
 		install: "brew install --cask izadoesdev/tap/raster",
 		links: [
 			{
 				label: "Download for Mac",
-				href: "https://github.com/izadoesdev/homebrew-tap/releases/download/raster-v0.2.2/Raster-0.2.2-arm64.zip",
+				href: "https://github.com/izadoesdev/homebrew-tap/releases/download/raster-v0.3.0/Raster-0.3.0-arm64.tar.xz",
 			},
 			{ label: "Source", href: "https://github.com/izadoesdev/raster" },
 		],
 		facts: [
-			["Download", "4 MB"],
-			["Installed", "9 MB"],
+			["Download", "1.95 MB"],
+			["App bundle", "5.14 MB"],
+			["Includes", "Mac app + CLI"],
 			["Built with", "Rust · GPUI"],
 		],
 		comparison: {
@@ -90,9 +125,9 @@ export const apps: Project[] = [
 				{
 					label: "Memory",
 					title: "Find the 3 processes using the most memory",
-					values: [32.28, 556.11],
+					...measured(measurements.raster.memory),
 					difference: "less time",
-					note: "Raster and macOS top returned the same three processes in the same order in all 12 pairs.",
+					note: "Raster and macOS top returned the same three processes in the same order in all 16 runs.",
 					commands: [
 						"raster top --fresh --fields pid,memory_bytes --limit 3",
 						"/usr/bin/top -l 1 -n 3 -o mem -stats pid,mem -F",
@@ -103,22 +138,22 @@ export const apps: Project[] = [
 				{
 					label: "Project",
 					title: "Count processes in a Git project",
-					values: [15.03, 158.85],
+					...measured(measurements.raster.project),
 					difference: "less time",
-					note: "Raster and macOS lsof with awk both counted 21 processes in this site’s checkout in all 21 pairs.",
+					note: "Raster and macOS lsof with awk found the same two processes in this site’s checkout in all 16 runs.",
 					commands: [
-						'raster top --by project --name "$repo" --sort memory --fields processes',
-						`lsof -nP -d cwd -Fn | awk -v r="n$repo" '$0 == r || index($0, r "/") == 1 {n++} END {print n+0}'`,
+						'raster top --fresh --by project --name "$repo" --sort memory --fields processes',
+						`/usr/sbin/lsof -nPl -d cwd -Fn | awk -v r="n$repo" '$0 == r || index($0, r "/") == 1 {n++} END {print n+0}'`,
 					],
 					setup:
-						'From a checkout with no nested repositories, run export repo="$PWD" then cd /tmp. Timed each shell command through exit in random order.',
+						'From a checkout with no nested repositories, run export repo="$PWD" then cd /tmp. Timed each shell command through exit in alternating order.',
 				},
 			],
 			method:
-				"Median after two warm-up pairs on an M4 Max running macOS 26.5.1. The CLI is in the 0.3.0 development build. The 0.2.2 download is the desktop app only.",
+				"Raster 0.3.0 on an M4 Max, macOS 26.5.1. Median of 16 pairs after two warm-ups, alternating which command ran first.",
 			source: {
-				label: "CLI source",
-				href: "https://github.com/izadoesdev/Raster/tree/8024ecaade3ee87ed521e537009aaaecfbd8677b#cli-and-coding-agents",
+				label: "CLI guide",
+				href: "https://github.com/izadoesdev/Raster/blob/v0.3.0/CLI.md",
 			},
 		},
 	},
@@ -126,32 +161,86 @@ export const apps: Project[] = [
 		id: "b-side",
 		title: "B-Side",
 		subtitle: "Native Spotify player",
-		info: "42.77 MB",
-		platform: "macOS",
+		info: "33.63 MB",
+		platform: "macOS · 0.2.0",
 		description:
-			"Browse your Spotify playlists, manage your queue and use the mini player on macOS.",
+			"Browse Spotify playlists, manage your queue and switch to a compact player that stays on your Mac desktop.",
 		screen: "B-Side’s album library and playback controls",
-		facts: [["Built with", "Rust · GPUI"]],
+		facts: [
+			["B-Side app", "8.33 MB"],
+			["Engine & notices", "25.30 MB"],
+			["Built with", "Rust · GPUI"],
+		],
 		comparison: {
 			heading: "B-Side vs Spotify",
+			source: dataSource,
+			method:
+				"Current builds on the M4 Max were B-Side 0.2.0 and Spotify 1.3.14. The paused test used an earlier B-Side build.",
 			series: ["B-Side", "Spotify"],
 			unit: "MB",
 			readings: [
 				{
 					label: "Memory",
+					title: "B-Side playing · Spotify idle",
+					...measured(measurements.players.memory),
+					note: "Physical memory sampled once a second for one minute, including helpers. Open Paused to compare the same track in both apps.",
+				},
+				{
+					label: "Paused",
 					title: "Memory with playback paused",
 					values: [182.54, 1052.36],
 					difference: "less memory",
-					note: "Both apps had the same track paused. Median of 61 readings over one minute on the same M4 Max, including all helpers.",
+					note: "Both players had the same track paused. Median of 61 readings over one minute, including all helpers.",
 				},
 				{
 					label: "Disk space",
 					title: "Installed app size",
-					values: [42.77, 458.15],
+					values: [33.63, 458.15],
 					difference: "smaller",
-					note: "Measured on the same Mac, excluding caches and user data.",
+					note: "Bundle file sizes on the same Mac, including B-Side’s separate playback engine and notices. Both exclude caches and user data.",
 				},
 			],
+		},
+	},
+	{
+		id: "strata",
+		title: "Strata",
+		subtitle: "Mac storage explorer",
+		info: "6.06 MB",
+		platform: "macOS · 0.1.0 · In development",
+		description:
+			"See how much space your builds, dependencies and Git worktrees take up. Strata groups files by category and flags duplicate content.",
+		tip: "Scans are read-only. You can review a folder in Finder before you decide what to remove.",
+		screen:
+			"Strata showing disk space by category and the largest folders across seven locations",
+		facts: [
+			["App bundle", "6.06 MB"],
+			["Categories", "14"],
+			["Built with", "Rust · GPUI"],
+		],
+		comparison: {
+			heading: "Folder scans",
+			source: dataSource,
+			series: ["Strata", "macOS du"],
+			unit: "ms",
+			readings: [
+				{
+					label: "Xcode",
+					title: "Measure Xcode · 123,202 files",
+					...measured(measurements.strata.xcode),
+					difference: "less time",
+					note: "Both measured 4,999,798,784 bytes in every run. Strata also flagged 57 files of 10 MB or more.",
+				},
+				{
+					label: "macOS SDK",
+					title: "Measure the SDK · 32,567 files",
+					...measured(measurements.strata.sdk),
+					difference: "less time",
+					note: "Both measured 315,576,320 bytes in the macOS 26.1 SDK in every run. Strata skipped no entries.",
+				},
+			],
+			method:
+				"Strata’s scan engine vs. du -sk, timed from process launch to result without the GUI. Median of 16 alternating pairs after two warm-ups on an M4 Max, macOS 26.5.1.",
 		},
 	},
 	{
