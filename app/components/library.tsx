@@ -1,3 +1,4 @@
+import { enhance } from "halftonejs";
 import {
 	PiArrowsOutSimple,
 	PiArrowUpRightBold,
@@ -14,7 +15,6 @@ import {
 	PiSquaresFourFill,
 	PiXBold,
 } from "react-icons/pi";
-import { enhance } from "../../folio";
 import { apps, type Comparison, games, type Project } from "../projects";
 import { WorldMap } from "./world-map";
 
@@ -207,7 +207,7 @@ function Cover({ id }: { id: string }) {
 				</>
 			)}
 			{(id === "bobber" || id === "holdfast") && (
-				// biome-ignore lint/nursery/useImageSize: Folio infers the height from the screenshot.
+				// biome-ignore lint/nursery/useImageSize: Halftone infers the height from the screenshot.
 				<img
 					alt=""
 					className="cover-art"
@@ -306,7 +306,7 @@ function ProjectEntry({ project }: { project: Project }) {
 							rel="noreferrer"
 							target="_blank"
 						>
-							{/* biome-ignore lint/nursery/useImageSize: Folio calculates height and srcset at build time. */}
+							{/* biome-ignore lint/nursery/useImageSize: Halftone calculates height and srcset at build time. */}
 							<img
 								alt={screen}
 								loading="lazy"

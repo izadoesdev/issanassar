@@ -1,9 +1,9 @@
+import type { Site } from "halftonejs";
 import { FaGithub, FaLinkedin, FaXTwitter } from "react-icons/fa6";
 import { FiMail } from "react-icons/fi";
 import Activity from "./app/components/activity";
 import Library, { tabs } from "./app/components/library";
 import { getContributions } from "./app/contributions";
-import type { Site } from "./folio";
 
 const databuddyUrl = "https://www.databuddy.cc";
 const timeline = [

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { compile } from "../folio/build";
+import { compile } from "halftonejs/build";
 
 test("direct visits select the right tab and serve every local image and script", async () => {
 	const files = await compile(`${import.meta.dir}/..`);

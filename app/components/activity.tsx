@@ -1,5 +1,5 @@
+import { enhance } from "halftonejs";
 import { FaPause, FaPlay } from "react-icons/fa6";
-import { enhance } from "../../folio";
 import { type ActivityProps, chart } from "./activity.client";
 
 function Activity({ initial }: ActivityProps) {

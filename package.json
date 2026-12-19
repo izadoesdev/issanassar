@@ -7,16 +7,16 @@
     "bun": ">=1.4.5"
   },
   "scripts": {
-    "dev": "PORT=${PORT:-4384} bun --hot folio/cli.ts dev",
-    "build": "bun folio/cli.ts build",
-    "start": "PORT=${PORT:-4384} bun folio/cli.ts start",
+    "dev": "PORT=${PORT:-4384} halftone dev",
+    "build": "halftone build",
+    "start": "PORT=${PORT:-4384} halftone start",
     "lint": "biome check",
     "format": "biome format --write"
   },
   "dependencies": {
     "d3-geo": "^3.1.2",
+    "halftonejs": "github:izadoesdev/halftone#v0.1.0",
     "preact": "^11.3.0",
-    "preact-render-to-string": "^6.8.4",
     "react": "npm:@preact/compat@18.3.2",
     "react-icons": "^5.5.0"
   },
