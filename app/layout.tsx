@@ -11,6 +11,38 @@ import { getContributions } from "./contributions";
 
 export const revalidate = 86_400;
 
+const databuddyUrl = "https://www.databuddy.cc";
+const timeline = [
+	{
+		name: "Confinity",
+		href: "https://www.confinity.com/",
+		logo: "confinity.svg",
+		date: "Oct 2024",
+		role: "Intern to tech lead",
+	},
+	{
+		name: "Databuddy",
+		href: databuddyUrl,
+		logo: "databuddy.png",
+		date: "Nov 2024",
+		role: "Founder",
+	},
+	{
+		name: "Inth",
+		href: "https://inth.com/",
+		logo: "inth.png",
+		date: "Jan 2026",
+		role: "Privacy tooling",
+	},
+	{
+		name: "Y Combinator",
+		href: "https://www.ycombinator.com/companies/databuddy",
+		logo: "yc.svg",
+		date: "Oct 2026",
+		role: "Databuddy in F26",
+	},
+];
+
 const title = "Issa Nassar";
 const description =
 	"Palestinian developer, founder of Databuddy (YC F26), and maker of Mac apps and games.";
@@ -56,21 +88,30 @@ export default async function RootLayout({
 							<h1>Issa Nassar</h1>
 							<p>
 								I’m a software engineer from Palestine and the founder of{" "}
-								<a href="https://www.databuddy.cc">Databuddy</a>&nbsp;
-								<a
-									className="yc"
-									href="https://www.ycombinator.com/companies/databuddy"
-								>
-									(YC F26)
-								</a>
-								. I worked at <a href="https://inth.com/">Inth</a> and led
-								engineering at{" "}
-								<a href="https://www.confinity.com/">Confinity</a>, where I got
-								the idea while setting up analytics. I make Mac apps and games
-								for fun.
+								<a href={databuddyUrl}>Databuddy</a>.
+								<br />I make Mac apps and games for fun.
 							</p>
 						</div>
 					</header>
+
+					<ol aria-label="Work history" className="timeline">
+						{timeline.map(({ name, href, logo, date, role }) => (
+							<li key={name}>
+								<a href={href}>
+									<Image
+										alt=""
+										height={36}
+										src={`/${logo}`}
+										unoptimized
+										width={36}
+									/>
+									<span className="date">{date}</span>
+									<strong>{name}</strong>
+									<span>{role}</span>
+								</a>
+							</li>
+						))}
+					</ol>
 
 					<Activity {...contributions} />
 
