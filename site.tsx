@@ -60,7 +60,10 @@ export default {
 							>
 								(YC F26)
 							</a>
-							. I make Mac apps and games for fun.
+							. I worked at <a href="https://inth.com/">Inth</a> and led
+							engineering at <a href="https://www.confinity.com/">Confinity</a>,
+							where I got the idea while setting up analytics. I make Mac apps
+							and games for fun.
 						</p>
 					</div>
 				</header>
