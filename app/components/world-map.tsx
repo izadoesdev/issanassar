@@ -117,7 +117,7 @@ function PinLabel({ name, label }: { name: string; label: [number, number] }) {
 	);
 }
 
-function WorldMap({ active }: { active: boolean }) {
+export function WorldMap({ active }: { active: boolean }) {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const earth = useRef<ReturnType<typeof createEarth>>(null);
 	const [fallback, setFallback] = useState(false);
@@ -481,7 +481,12 @@ function WorldMap({ active }: { active: boolean }) {
 								Couldn’t load the map. Try again
 							</button>
 						) : (
-							"Loading globe…"
+							<>
+								<span>Loading globe…</span>
+								<a hidden href="/map">
+									Couldn’t load the map. Try again
+								</a>
+							</>
 						)}
 					</output>
 				)}

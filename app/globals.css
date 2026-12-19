@@ -415,11 +415,15 @@ ul {
 	margin: 0;
 	list-style: none;
 }
+.grid,
+.list,
+.atlas {
+	margin-top: 20px;
+}
 .grid {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 20px;
-	margin-top: 22px;
 }
 .grid.games {
 	grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -642,9 +646,6 @@ ul {
 }
 .grid .entry > svg {
 	display: none;
-}
-.list {
-	margin-top: 12px;
 }
 .list .entry {
 	flex-direction: row;
@@ -1010,7 +1011,6 @@ dl div:last-child {
 	.grid.games {
 		grid-template-columns: 1fr;
 		gap: 16px;
-		margin-top: 20px;
 	}
 	.grid:not(.games) .entry {
 		flex-direction: row;
@@ -1085,7 +1085,6 @@ dl div:last-child {
 .atlas {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) 258px;
-	margin-top: 20px;
 	border: 1px solid var(--line);
 	border-radius: 14px;
 	overflow: hidden;
@@ -1293,11 +1292,14 @@ dl div:last-child {
 	background: #7caaf1;
 }
 .sky output {
-	position: relative;
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
 	color: var(--secondary);
 	font-size: 14px;
 }
-.sky output button {
+.sky output :is(button, a) {
 	padding: 8px 14px;
 	background: var(--panel);
 	border-radius: 8px;

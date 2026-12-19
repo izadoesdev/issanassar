@@ -16,6 +16,7 @@ import {
 } from "react-icons/pi";
 import { enhance } from "../../folio";
 import { apps, type Comparison, games, type Project } from "../projects";
+import { WorldMap } from "./world-map";
 
 function Install({ command }: { command: string }) {
 	return (
@@ -424,21 +425,7 @@ function Library({ initialPath }: { initialPath: string }) {
 					</div>
 				))}
 				<div className="panel" inert={index !== 2}>
-					<div className="atlas">
-						<div className="sky">
-							<output>
-								<span>Loading globe…</span>
-								<a hidden href="/map">
-									Couldn’t load the map. Try again
-								</a>
-							</output>
-						</div>
-						<div aria-hidden="true" className="places">
-							<div className="categories" />
-							<ul />
-							<div className="map-help">&nbsp;</div>
-						</div>
-					</div>
+					<WorldMap active={index === 2} />
 				</div>
 			</div>
 		</section>

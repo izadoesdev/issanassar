@@ -8,10 +8,22 @@ test("direct visits select the right tab and serve every local image and script"
 		expect(page).toBeDefined();
 		const current: string[] = [];
 		const assets: string[] = [];
+		let visiblePlaces = 0;
 		await new HTMLRewriter()
 			.on('nav a[aria-current="page"]', {
 				element(link) {
 					current.push(link.getAttribute("href") ?? "");
+				},
+			})
+			.on(".panel:not([inert]) .places li button[disabled]", {
+				element() {
+					visiblePlaces++;
+				},
+			})
+			.on("img", {
+				element(img) {
+					expect(Number(img.getAttribute("width"))).toBeGreaterThan(0);
+					expect(Number(img.getAttribute("height"))).toBeGreaterThan(0);
 				},
 			})
 			.on("img, script[src], link[rel=stylesheet], a.screenshot", {
@@ -25,6 +37,7 @@ test("direct visits select the right tab and serve every local image and script"
 			.transform(new Response(page))
 			.text();
 		expect(current).toEqual([href]);
+		expect(visiblePlaces > 0).toBe(href === "/map");
 		expect(assets.some((path) => path.endsWith(".js"))).toBe(true);
 		for (const path of assets) {
 			expect(files.has(path), path).toBe(true);
