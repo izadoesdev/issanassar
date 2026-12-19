@@ -2,7 +2,7 @@ import type { Site } from "halftonejs";
 import { FaGithub, FaLinkedin, FaXTwitter } from "react-icons/fa6";
 import { FiMail } from "react-icons/fi";
 import Activity from "./app/components/activity";
-import Library, { tabs } from "./app/components/library";
+import Library, { projectPages, tabs } from "./app/components/library";
 import { getContributions } from "./app/contributions";
 
 const databuddyUrl = "https://www.databuddy.cc";
@@ -61,91 +61,92 @@ export default {
 			<meta content={title} name="twitter:image:alt" />
 		</>
 	),
-	layout: ({ children }) => (
-		<>
-			<main>
-				<header id="about">
-					<img
-						alt=""
-						className="portrait"
-						fetchpriority="high"
-						height={76}
-						src="./app/android-chrome-192x192.png"
-						width={76}
-					/>
-					<div>
-						<h1>Issa Nassar</h1>
-						<p>
-							I’m a software engineer from Palestine and the founder of{" "}
-							<a href={databuddyUrl}>Databuddy</a>.
-							<br />I make Mac apps and games for fun.
-						</p>
-					</div>
-				</header>
-
-				<ol aria-label="Work history" className="timeline">
-					{timeline.map(({ name, href, logo, date, role }) => {
-						const Entry = href ? "a" : "div";
-						return (
-							<li key={name}>
-								<Entry className="milestone" href={href}>
-									<img alt="" height={36} src={`/${logo}`} width={36} />
-									<span className="date">{date}</span>
-									<strong>{name}</strong>
-									<span>{role}</span>
-								</Entry>
-							</li>
-						);
-					})}
-				</ol>
-
-				<Activity initial={contributions} />
-
-				{children}
-				<footer id="contact">
-					<a href="mailto:issa@databuddy.cc">
-						<FiMail aria-hidden />
-						issa@databuddy.cc
-					</a>
-					<a href="https://github.com/izadoesdev">
-						<FaGithub aria-hidden />
-						GitHub
-					</a>
-					<a aria-label="X" href="https://x.com/izadoesdev">
-						<FaXTwitter aria-hidden />
-					</a>
-					<a href="https://www.linkedin.com/in/issanassar/">
-						<FaLinkedin aria-hidden />
-						LinkedIn
-					</a>
-				</footer>
-			</main>
-			{["errors", "vitals", "databuddy"].map((script) => (
-				<script
-					data-client-id="Rq4dPbvZAERml1kx_3PJt"
-					defer
-					key={script}
-					src={`https://databuddy.b-cdn.net/${script}.js`}
-				/>
-			))}
-		</>
-	),
-	pages: tabs.map(({ href }) => ({
-		path: href,
-		title,
-		head: (
+	layout: ({ children, path }) =>
+		path.startsWith("/projects/") ? (
+			children
+		) : (
 			<>
-				<meta content={new URL(href, url).href} property="og:url" />
-				{href === "/map" && (
-					<link
-						as="fetch"
-						crossOrigin="anonymous"
-						href="/countries.geojson"
-						rel="preload"
+				<main>
+					<header id="about">
+						<img
+							alt=""
+							className="portrait"
+							fetchpriority="high"
+							height={76}
+							src="./app/android-chrome-192x192.png"
+							width={76}
+						/>
+						<div>
+							<h1>Issa Nassar</h1>
+							<p>
+								I’m a software engineer from Palestine and the founder of{" "}
+								<a href={databuddyUrl}>Databuddy</a>.
+								<br />I make Mac apps and games for fun.
+							</p>
+						</div>
+					</header>
+
+					<ol aria-label="Work history" className="timeline">
+						{timeline.map(({ name, href, logo, date, role }) => {
+							const Entry = href ? "a" : "div";
+							return (
+								<li key={name}>
+									<Entry className="milestone" href={href}>
+										<img
+											alt=""
+											height={36}
+											src={`./public/${logo}`}
+											width={36}
+										/>
+										<span className="date">{date}</span>
+										<strong>{name}</strong>
+										<span>{role}</span>
+									</Entry>
+								</li>
+							);
+						})}
+					</ol>
+
+					<Activity initial={contributions} />
+
+					{children}
+					<footer id="contact">
+						<a href="mailto:issa@databuddy.cc">
+							<FiMail aria-hidden />
+							issa@databuddy.cc
+						</a>
+						<a href="https://github.com/izadoesdev">
+							<FaGithub aria-hidden />
+							GitHub
+						</a>
+						<a aria-label="X" href="https://x.com/izadoesdev">
+							<FaXTwitter aria-hidden />
+						</a>
+						<a href="https://www.linkedin.com/in/issanassar/">
+							<FaLinkedin aria-hidden />
+							LinkedIn
+						</a>
+					</footer>
+				</main>
+				{["errors", "vitals", "databuddy"].map((script) => (
+					<script
+						data-client-id="Rq4dPbvZAERml1kx_3PJt"
+						defer
+						key={script}
+						src={`https://databuddy.b-cdn.net/${script}.js`}
 					/>
-				)}
+				))}
 			</>
 		),
-		body: <Library initialPath={href} />,
+	pages: [
+		...tabs.map(({ href }) => ({
+			path: href,
+			title,
+			body: <Library initialPath={href} />,
+		})),
+		...projectPages,
+	].map((page) => ({
+		...page,
+		head: <meta content={new URL(page.path, url).href} property="og:url" />,
 	})),
 } satisfies Site;

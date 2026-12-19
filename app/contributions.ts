@@ -37,7 +37,17 @@ export function parseCalendar(html: string, today: number) {
 	return { start, counts };
 }
 
+// Bun keeps globalThis across dev rebuilds. Share only the completed public UTC window.
+const host = globalThis as typeof globalThis & {
+	izadoesdevCalendar?: typeof snapshot;
+};
+
 export async function getContributions() {
+	const today = new Date().setUTCHours(0, 0, 0, 0);
+	const saved = host.izadoesdevCalendar;
+	if (saved && saved.start + windowDays * day === today) {
+		return saved;
+	}
 	try {
 		const response = await fetch(
 			"https://github.com/users/izadoesdev/contributions",
@@ -47,9 +57,9 @@ export async function getContributions() {
 			}
 		);
 		if (response.ok) {
-			const today = new Date().setUTCHours(0, 0, 0, 0);
 			const calendar = parseCalendar(await response.text(), today);
 			if (calendar) {
+				host.izadoesdevCalendar = calendar;
 				return calendar;
 			}
 		}

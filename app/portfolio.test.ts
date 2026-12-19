@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { compile } from "halftonejs/build";
-import { changeText } from "./components/library.client";
-import { measured } from "./projects";
+import { changeText } from "./components/details.client";
+import { apps, games, measured } from "./projects";
 
 test("charts keep each run paired while calculating the median", () => {
 	const samples = measured([
@@ -29,21 +29,55 @@ test("charts keep each run paired while calculating the median", () => {
 
 test("direct visits select the right tab and serve every local image and script", async () => {
 	const files = await compile(`${import.meta.dir}/..`);
-	for (const href of ["/", "/games", "/map"]) {
+	const projects = new Map(
+		[...apps, ...games].map((project) => [`/projects/${project.id}`, project])
+	);
+	for (const href of ["/", "/games", "/map", ...projects.keys()]) {
+		const project = projects.get(href);
+		const links: string[] = [];
+		let articles = 0;
+		let gamesWithThumbnails = 0;
 		const page = files.get(href === "/" ? "/index.html" : `${href}/index.html`);
 		expect(page).toBeDefined();
 		const current: string[] = [];
 		const assets: string[] = [];
 		let visiblePlaces = 0;
+		let previews = 0;
 		await new HTMLRewriter()
 			.on('nav a[aria-current="page"]', {
 				element(link) {
 					current.push(link.getAttribute("href") ?? "");
 				},
 			})
-			.on(".panel:not([inert]) .places li button[disabled]", {
+			.on(".panel:not([inert]) .places li button:not([disabled])", {
 				element() {
 					visiblePlaces++;
+				},
+			})
+			.on("article.project", {
+				element() {
+					articles++;
+				},
+			})
+			.on("a.entry", {
+				element(link) {
+					links.push(link.getAttribute("href") ?? "");
+				},
+			})
+			.on(".panel:not([inert]) img.earth", {
+				element() {
+					previews++;
+				},
+			})
+			.on(".games .cover img", {
+				element(img) {
+					const candidates = img.getAttribute("srcset")?.split(",") ?? [];
+					const thumbnail = candidates.find((item) => item.endsWith(" 134w"));
+					expect(img.getAttribute("sizes")).toStartWith("auto,");
+					expect(thumbnail).toBeDefined();
+					const file = files.get(thumbnail?.split(" ")[0] ?? "");
+					expect(file?.size).toBeLessThan(6000);
+					gamesWithThumbnails++;
 				},
 			})
 			.on("img", {
@@ -52,17 +86,28 @@ test("direct visits select the right tab and serve every local image and script"
 					expect(Number(img.getAttribute("height"))).toBeGreaterThan(0);
 				},
 			})
-			.on("img, script[src], link[rel=stylesheet], a.screenshot", {
-				element(el) {
-					const path = el.getAttribute("src") ?? el.getAttribute("href");
-					if (path && !path.startsWith("https://")) {
-						assets.push(path);
-					}
-				},
-			})
+			.on(
+				"img, script[src], link[rel=stylesheet], link[rel=preload], link[rel=modulepreload], a.screenshot",
+				{
+					element(el) {
+						const path = el.getAttribute("src") ?? el.getAttribute("href");
+						if (path && !path.startsWith("https://")) {
+							assets.push(path);
+						}
+					},
+				}
+			)
 			.transform(new Response(page))
 			.text();
-		expect(current).toEqual([href]);
+		expect(current).toEqual(project ? [] : [href]);
+		expect(articles).toBe(project ? 1 : 0);
+		expect(links).toEqual(project ? [] : [...projects.keys()]);
+		expect(previews).toBe(href === "/map" ? 1 : 0);
+		expect(assets).not.toContain("/countries.geojson");
+		expect(gamesWithThumbnails).toBe(project ? 0 : games.length);
+		if (project) {
+			expect(assets).toContain(`/screens/${project.id}.webp`);
+		}
 		expect(visiblePlaces > 0).toBe(href === "/map");
 		expect(assets.some((path) => path.endsWith(".js"))).toBe(true);
 		for (const path of assets) {

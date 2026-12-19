@@ -16,7 +16,7 @@ import {
 	PiXBold,
 } from "react-icons/pi";
 import { apps, type Comparison, games, type Project } from "../projects";
-import { changeText } from "./library.client";
+import { changeText } from "./details.client";
 import { WorldMap } from "./world-map";
 
 function Install({ command }: { command: string }) {
@@ -247,16 +247,19 @@ function Cover({ id }: { id: string }) {
 					<img
 						alt=""
 						className="cover-art"
+						data-widths="67 134 200 472"
 						height={187}
 						loading="lazy"
-						sizes="(max-width: 600px) 130px, 280px"
+						sizes="auto, (max-width: 600px) 130px, 236px"
 						src="./public/valley.webp"
 						width={280}
 					/>
 					<img
 						alt=""
+						data-widths="32 48 80 160"
 						height={98}
 						loading="lazy"
+						sizes="auto, 98px"
 						src="./public/databuddy.png"
 						width={98}
 					/>
@@ -267,22 +270,32 @@ function Cover({ id }: { id: string }) {
 				<img
 					alt=""
 					className="cover-art"
+					data-widths="67 134 201 280 552 1104"
 					loading="lazy"
+					sizes="auto, (max-width: 600px) calc(100vw - 48px), 364px"
 					src={`./public/screens/${id}.webp`}
-					width={512}
+					width={364}
 				/>
 			)}
 			{id === "strata" && (
 				<img
 					alt=""
+					data-widths="32 64 128 284"
 					height={196}
 					loading="lazy"
+					sizes="auto, 196px"
 					src="./public/strata.webp"
 					width={196}
 				/>
 			)}
 			{id === "halftone" && (
-				<img alt="" height={160} src="/halftone.svg" width={640} />
+				<img
+					alt=""
+					height={160}
+					loading="lazy"
+					src="./public/halftone.svg"
+					width={640}
+				/>
 			)}
 			{id === "raster" && (
 				<span className="monitor">
@@ -320,13 +333,37 @@ function Cover({ id }: { id: string }) {
 	);
 }
 
-function ProjectEntry({ project }: { project: Project }) {
+const projectPath = (id: string) => `/projects/${id}`;
+
+function ProjectEntry({
+	project: { id, title, subtitle, info },
+}: {
+	project: Project;
+}) {
+	return (
+		<li>
+			<a aria-haspopup="dialog" className="entry" href={projectPath(id)}>
+				<Cover id={id} />
+				<span className="caption">
+					<strong>{title}</strong>
+					<span>{info}</span>
+					<span>{subtitle}</span>
+				</span>
+				<PiCaretRightBold aria-hidden />
+			</a>
+		</li>
+	);
+}
+
+const projects = [...apps, ...games];
+function ProjectDetails({ id }: { id: string }) {
+	const project = projects.find((item) => item.id === id);
+	if (!project) {
+		throw new Error(`Unknown project ${id}`);
+	}
 	const screenshot = `/screens/${project.id}.webp`;
 	const {
-		id,
 		title,
-		subtitle,
-		info,
 		platform,
 		description,
 		tip,
@@ -336,101 +373,93 @@ function ProjectEntry({ project }: { project: Project }) {
 		facts,
 		comparison,
 	} = project;
+
 	return (
-		<li>
-			<button
-				aria-haspopup="dialog"
-				className="entry"
-				command="show-modal"
-				commandfor={`dialog-${id}`}
-				type="button"
-			>
-				<Cover id={id} />
-				<span className="caption">
-					<strong>{title}</strong>
-					<span>{info}</span>
-					<span>{subtitle}</span>
-				</span>
-				<PiCaretRightBold aria-hidden />
-			</button>
-			<dialog aria-labelledby={id} closedby="any" id={`dialog-${id}`}>
-				<div className="titlebar">
-					<div>
-						<h2 id={id}>{title}</h2>
-						<p>{platform}</p>
-					</div>
-					<form method="dialog">
-						<button aria-label="Close" type="submit">
-							<PiXBold aria-hidden />
-						</button>
-					</form>
+		<article className="project">
+			<div className="titlebar">
+				<div>
+					<h2 id="project-title">{title}</h2>
+					<p>{platform}</p>
 				</div>
-				<div className="detail">
-					<div className="overview">
-						<a
-							aria-label={`Open full-size screenshot of ${title}`}
-							className="screenshot"
-							href={screenshot}
-							rel="noreferrer"
-							target="_blank"
-						>
-							{/* biome-ignore lint/nursery/useImageSize: Halftone calculates height and srcset at build time. */}
-							<img
-								alt={screen}
-								loading="lazy"
-								src={`./public${screenshot}`}
-								width={512}
-							/>
-							<PiArrowsOutSimple aria-hidden />
-						</a>
-						<p>{description}</p>
-						{install && <Install command={install} />}
-						{links && (
-							<div className="actions">
-								{links.map(({ href, label }) => {
-									let Icon = PiArrowUpRightBold;
-									if (href.includes("/releases/download/")) {
-										Icon = PiDownloadSimpleBold;
-									} else if (label === "Source") {
-										Icon = PiCodeBold;
-									} else if (id === "bobber") {
-										Icon = PiPlayFill;
-									}
-									return (
-										<a href={href} key={href}>
-											<Icon aria-hidden />
-											{label}
-										</a>
-									);
-								})}
-							</div>
-						)}
-						{tip && <p className="tip">{tip}</p>}
-					</div>
-					<div className="data">
-						{comparison && <Compare data={comparison} />}
-						{id === "holdfast" && <RedSalt />}
-						{id === "bobber" && <Shipyard />}
-						{id === "databuddy" && (
-							<div className="traffic">
-								<h3>Databuddy’s website traffic</h3>
-								<p>Dec 12–18, 2026 vs. the previous week</p>
-							</div>
-						)}
-						<dl>
-							{facts.map(([label, value]) => (
-								<div key={label}>
-									<dt>{label}</dt>
-									<dd>{value}</dd>
-								</div>
-							))}
-						</dl>
-					</div>
+				<form action={games.includes(project) ? "/games" : "/"}>
+					<button aria-label="Close" type="submit">
+						<PiXBold aria-hidden />
+					</button>
+				</form>
+			</div>
+			<div className="detail">
+				<div className="overview">
+					<a
+						aria-label={`Open full-size screenshot of ${title}`}
+						className="screenshot"
+						href={screenshot}
+						rel="noreferrer"
+						target="_blank"
+					>
+						{/* biome-ignore lint/nursery/useImageSize: Halftone calculates height and srcset at build time. */}
+						<img
+							alt={screen}
+							loading="lazy"
+							src={`./public${screenshot}`}
+							width={512}
+						/>
+						<PiArrowsOutSimple aria-hidden />
+					</a>
+					<p>{description}</p>
+					{install && <Install command={install} />}
+					{links && (
+						<div className="actions">
+							{links.map(({ href, label }) => {
+								let Icon = PiArrowUpRightBold;
+								if (href.includes("/releases/download/")) {
+									Icon = PiDownloadSimpleBold;
+								} else if (label === "Source") {
+									Icon = PiCodeBold;
+								} else if (id === "bobber") {
+									Icon = PiPlayFill;
+								}
+								return (
+									<a href={href} key={href}>
+										<Icon aria-hidden />
+										{label}
+									</a>
+								);
+							})}
+						</div>
+					)}
+					{tip && <p className="tip">{tip}</p>}
 				</div>
-			</dialog>
-		</li>
+				<div className="data">
+					{comparison && <Compare data={comparison} />}
+					{id === "holdfast" && <RedSalt />}
+					{id === "bobber" && <Shipyard />}
+					{id === "databuddy" && (
+						<div className="traffic">
+							<h3>Databuddy’s website traffic</h3>
+							<p>Dec 12–18, 2026 vs. the previous week</p>
+						</div>
+					)}
+					<dl>
+						{facts.map(([label, value]) => (
+							<div key={label}>
+								<dt>{label}</dt>
+								<dd>{value}</dd>
+							</div>
+						))}
+					</dl>
+				</div>
+			</div>
+		</article>
 	);
 }
+
+const Details = enhance(import.meta, ProjectDetails, "./details.client.ts");
+export const projectPages = projects.map(({ id, title, description }) => ({
+	path: projectPath(id),
+	title: `${title} · Issa Nassar`,
+	description,
+	body: <Details id={id} />,
+}));
 
 export const tabs = [
 	{ name: "Apps", href: "/", grid: "grid", icon: PiSquaresFourFill },
@@ -495,6 +524,14 @@ function Library({ initialPath }: { initialPath: string }) {
 					<WorldMap active={index === 2} />
 				</div>
 			</div>
+			<dialog aria-label="Project details" closedby="any">
+				<form className="titlebar" method="dialog">
+					<a href="/">Couldn’t load project. Open full page</a>
+					<button aria-label="Close" type="submit">
+						<PiXBold aria-hidden />
+					</button>
+				</form>
+			</dialog>
 		</section>
 	);
 }

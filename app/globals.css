@@ -77,6 +77,7 @@ button {
 	cursor: pointer;
 }
 button,
+.entry,
 img,
 nav,
 footer a,
@@ -433,6 +434,8 @@ nav a[aria-current] svg {
 .deck {
 	/* All three panels size one grid row, including before the map loads. */
 	container-type: inline-size;
+	/* Switching views rearranges the cards while the surrounding page stays put. */
+	overflow-anchor: none;
 	overflow: clip;
 	overflow-clip-margin: 6px;
 	align-items: start;
@@ -515,6 +518,16 @@ ul {
 	gap: 13px;
 	border-radius: 12px;
 }
+.entry[aria-busy] {
+	cursor: progress;
+}
+.entry[aria-busy] .cover::after {
+	content: "Loading…";
+	display: grid;
+	place-items: center;
+	background: #141416bc;
+	font-size: 13px;
+}
 .cover {
 	grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 	width: 100%;
@@ -544,7 +557,8 @@ ul {
 	object-fit: cover;
 	z-index: -1;
 }
-.panel[inert] .cover img {
+.panel[inert] .cover img,
+.panel[inert] img.earth {
 	display: none;
 }
 .databuddy img:not(.cover-art) {
@@ -731,6 +745,8 @@ ul {
 	display: grid;
 	grid-template-columns: 1fr auto;
 	width: 100%;
+	min-width: 0;
+	overflow-wrap: anywhere;
 	gap: 2px 8px;
 	align-items: baseline;
 	font-size: 14px;
@@ -779,7 +795,8 @@ ul {
 body:has(dialog[open]) {
 	overflow: hidden;
 }
-dialog {
+dialog,
+body > [data-island] > .project {
 	background: var(--panel);
 	color: var(--text);
 	padding: 0;
@@ -790,6 +807,13 @@ dialog {
 	max-height: 92dvh;
 	overscroll-behavior: contain;
 	box-shadow: 0 24px 120px #0008;
+}
+body > [data-island] > .project {
+	margin: 4vh auto;
+	max-height: none;
+}
+dialog .titlebar > button {
+	margin-left: auto;
 }
 dialog::backdrop {
 	background: #060608ba;
@@ -1151,7 +1175,8 @@ dl div:last-child {
 	filter: brightness(1.13);
 }
 @media (max-width: 840px) {
-	dialog {
+	dialog,
+	body > [data-island] > .project {
 		width: min(560px, 94vw);
 	}
 	.detail {
@@ -1187,9 +1212,8 @@ dl div:last-child {
 	.views button {
 		width: 28px;
 	}
-	.grid,
-	.grid.games {
-		grid-template-columns: 1fr;
+	.grid {
+		grid-template-columns: minmax(0, 1fr);
 		gap: 16px;
 	}
 	.grid:not(.games) .entry {
@@ -1476,7 +1500,9 @@ dl div:last-child {
 }
 .sky output {
 	position: absolute;
-	inset: 0;
+	bottom: 10px;
+	background: var(--panel);
+	border-radius: 8px;
 	display: grid;
 	place-items: center;
 	color: var(--secondary);

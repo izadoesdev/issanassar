@@ -67,7 +67,7 @@ const dataSource = {
 	href: "https://github.com/izadoesdev/issanassar/blob/main/benchmarks/native.json",
 };
 
-const halftoneTag = dependencies.halftonejs.split("#")[1];
+const halftoneRevision = dependencies.halftonejs.split("#")[1];
 
 export const apps: Project[] = [
 	{
@@ -262,17 +262,20 @@ export const apps: Project[] = [
 		title: "Halftone",
 		subtitle: "This site’s web framework",
 		info: "MIT",
-		platform: `Bun · Preact · ${halftoneTag}`,
+		platform: `Bun · Preact · ${halftoneRevision.slice(0, 7)}`,
 		description:
 			"I built Halftone to render this portfolio as HTML and load JavaScript only where it’s needed. The globe loads when you open Map.",
 		screen:
 			"Halftone’s example site with an orange dot pattern and a copy button for the install command",
 		install: `bun add preact@11 ${dependencies.halftonejs}`,
 		links: [
-			{ label: "Source", href: "https://github.com/izadoesdev/halftone" },
+			{
+				label: "Source",
+				href: `https://github.com/izadoesdev/halftone/tree/${halftoneRevision}`,
+			},
 			{
 				label: "Example",
-				href: `https://github.com/izadoesdev/halftone/tree/${halftoneTag}/example`,
+				href: `https://github.com/izadoesdev/halftone/tree/${halftoneRevision}/example`,
 			},
 		],
 		facts: [

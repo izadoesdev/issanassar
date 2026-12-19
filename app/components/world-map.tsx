@@ -8,7 +8,7 @@ import {
 } from "d3-geo";
 import type { MultiPolygon, Polygon } from "geojson";
 import { render } from "preact";
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import {
 	PiArrowCounterClockwiseBold,
 	PiCrosshairSimpleBold,
@@ -17,11 +17,8 @@ import {
 } from "react-icons/pi";
 import { createEarth, type View } from "./earth";
 
-type Country = (Polygon | MultiPolygon) & {
-	code: string;
-	name: string;
-	center: [number, number];
-};
+type Boundary = (Polygon | MultiPolygon) & { code: string; name: string };
+type Country = Boundary & { center: [number, number] };
 
 const regions = new Intl.DisplayNames("en", { type: "region", style: "short" });
 const visited = ["PS", "JO", "EG", "QA", "AE"];
@@ -76,22 +73,23 @@ function flag(code: string) {
 	);
 }
 
-async function loadCountries(signal: AbortSignal): Promise<Country[]> {
-	const response = await fetch("/countries.geojson", { signal });
-	if (!response.ok) {
-		throw new Error("Map unavailable");
-	}
-	const { geometries } = await response.json();
-	if (
-		!(
-			Array.isArray(geometries) &&
-			geometries.length &&
-			geometries.every((c) => c?.code && c.name && c.coordinates?.length)
-		)
-	) {
+function readCountries({ geometries }: { geometries: Boundary[] }): Country[] {
+	if (!(Array.isArray(geometries) && geometries.length)) {
 		throw new Error("Empty map");
 	}
-	return geometries.map((c: Country) => ({ ...c, center: geoCentroid(c) }));
+	return geometries.map((country) => {
+		if (
+			!(country?.code && country.name && country.coordinates?.length) ||
+			(country.type !== "Polygon" && country.type !== "MultiPolygon")
+		) {
+			throw new Error("Invalid country boundary");
+		}
+		const center = geoCentroid(country);
+		if (!center.every(Number.isFinite)) {
+			throw new Error("Invalid country center");
+		}
+		return { ...country, center };
+	});
 }
 
 const offsets: Record<string, [number, number]> = {
@@ -125,13 +123,97 @@ function PinLabel({
 	);
 }
 
-export function WorldMap({ active }: { active: boolean }) {
+function globe(view: View) {
+	return geoOrthographic()
+		.translate([250, 185])
+		.scale(161 * view.zoom)
+		.rotate([-view.lng, -view.lat]);
+}
+
+function Land({ outline, zoom }: { outline: string; zoom: number }) {
+	return (
+		<>
+			<defs>
+				<pattern height="4" id="coast" patternUnits="userSpaceOnUse" width="4">
+					<rect fill="#243f36" height="4" width="4" />
+					<path d="M0 0h2v2H0zM2 2h2v2H2z" fill="#99d5b9" />
+				</pattern>
+			</defs>
+			<circle cx="250" cy="185" fill="#152220" r={161 * zoom} />
+			<path d={outline} fill="url(#coast)" stroke="#17352b" strokeWidth=".5" />
+		</>
+	);
+}
+
+// At the fixed preview size many adjacent coastal points round to the same pixel.
+// Store only the movement between distinct points instead of full coordinates.
+function previewOutline(countries: Country[]) {
+	let outline = "";
+	let x = 0;
+	let y = 0;
+	geoPath(globe(home), {
+		beginPath() {
+			outline = "";
+		},
+		moveTo(px, py) {
+			x = Math.round(px);
+			y = Math.round(py);
+			outline += `M${x},${y}`;
+		},
+		lineTo(px, py) {
+			const dx = Math.round(px) - x;
+			const dy = Math.round(py) - y;
+			if (dx || dy) {
+				outline += `l${dx} ${dy}`;
+				x += dx;
+				y += dy;
+			}
+		},
+		closePath() {
+			outline += "Z";
+		},
+		arc() {
+			throw new Error("Expected country polygons");
+		},
+	})({ type: "GeometryCollection", geometries: countries });
+	return outline;
+}
+
+let preview: Country[] = [];
+if (!process.browser) {
+	const { file, write } = await import("bun");
+	preview = readCountries(
+		await file(
+			new URL("../../public/countries.geojson", import.meta.url)
+		).json()
+	);
+
+	// Regenerate the preview after geography, home view or style changes with bun app/components/world-map.tsx.
+	if (import.meta.main) {
+		const { renderToString } = await import("preact/compat/server");
+		await write(
+			new URL("../globe.svg", import.meta.url),
+			renderToString(
+				<svg viewBox="0 0 500 370" xmlns="http://www.w3.org/2000/svg">
+					<title>Travel globe</title>
+					<Land outline={previewOutline(preview)} zoom={home.zoom} />
+				</svg>
+			)
+		);
+	}
+}
+
+export function WorldMap({
+	active,
+	countries = preview,
+}: {
+	active: boolean;
+	countries?: Country[];
+}) {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const earth = useRef<ReturnType<typeof createEarth>>(null);
 	const [fallback, setFallback] = useState(false);
 	const scrollTarget = useRef<View | null>(null);
-	const [countries, setCountries] = useState<Country[]>([]);
-	const [error, setError] = useState(false);
 	const [view, setView] = useState(home);
 	const [selection, setSelection] = useState<Country>();
 	const [wishlistOpen, setWishlistOpen] = useState(false);
@@ -144,45 +226,41 @@ export function WorldMap({ active }: { active: boolean }) {
 		marker?: Country;
 	} | null>(null);
 
-	useEffect(() => {
-		if (error) {
-			return;
-		}
-		const controller = new AbortController();
+	useLayoutEffect(() => {
 		const surface = canvas.current;
-		surface?.addEventListener("webglcontextlost", () => setFallback(true), {
-			signal: controller.signal,
-		});
-		loadCountries(controller.signal)
-			.then((world) => {
-				if (surface && !controller.signal.aborted) {
-					earth.current = createEarth(surface, world);
-					setFallback(!earth.current);
-					setCountries(world);
-				}
-			})
-			.catch(() => {
-				if (!controller.signal.aborted) {
-					setError(true);
-				}
-			});
+		const lost = () => setFallback(true);
+		surface?.addEventListener("webglcontextlost", lost);
 		return () => {
-			controller.abort();
+			surface?.removeEventListener("webglcontextlost", lost);
 			earth.current?.dispose();
-			earth.current = null;
 			cancelAnimationFrame(flight.current);
 		};
-	}, [error]);
+	}, []);
 
 	useLayoutEffect(() => {
 		if (!active) {
 			drag.current = null;
 			scrollTarget.current = null;
 			cancelAnimationFrame(flight.current);
-		} else if (countries.length) {
-			earth.current?.draw(view);
+			return;
 		}
-	}, [active, countries, view]);
+		if (fallback || !canvas.current) {
+			return;
+		}
+		if (!earth.current) {
+			try {
+				earth.current = createEarth(canvas.current, countries);
+			} catch {
+				setFallback(true);
+				return;
+			}
+			if (!earth.current) {
+				setFallback(true);
+				return;
+			}
+		}
+		earth.current.draw(view);
+	}, [active, countries, fallback, view]);
 
 	function stop() {
 		cancelAnimationFrame(flight.current);
@@ -280,10 +358,7 @@ export function WorldMap({ active }: { active: boolean }) {
 		setSelection(country);
 		fly(country ? focusOn(country) : home);
 	}
-	const projection = geoOrthographic()
-		.translate([250, 185])
-		.scale(161 * view.zoom)
-		.rotate([-view.lng, -view.lat]);
+	const projection = globe(view);
 	const path = geoPath(projection).digits(1);
 	const codes = wishlistOpen ? wishlist : visited;
 	const items = codes.map((code) => countries.find((c) => c.code === code));
@@ -292,211 +367,174 @@ export function WorldMap({ active }: { active: boolean }) {
 		: items.filter((c) => c !== undefined);
 	const showLabels = !(selection || wishlistOpen) && view.zoom < 1.6;
 	return (
-		<div className="atlas">
+		<div className="atlas" data-ready={process.browser || undefined}>
 			<div className="sky">
-				<canvas
-					aria-hidden
-					className="earth"
-					height={740}
-					hidden={!countries.length || fallback}
-					ref={canvas}
-					width={1000}
-				/>
-				{countries.length ? (
-					<>
-						<svg
-							aria-label="Travel globe. Drag to rotate, scroll to zoom or choose a country from the list."
-							className="globe"
-							onPointerCancel={() => {
-								drag.current = null;
-							}}
-							onPointerDown={(event) => {
-								if (!event.isPrimary || event.button !== 0) {
-									return;
-								}
-								stop();
-								const box = event.currentTarget.getBoundingClientRect();
-								const xy: [number, number] = [
-									((event.clientX - box.left) * 500) / box.width,
-									((event.clientY - box.top) * 370) / box.height,
-								];
-								const marker =
-									event.target instanceof Element &&
-									event.target
-										.closest("[data-code]")
-										?.getAttribute("data-code");
-								const point =
-									Math.hypot(xy[0] - 250, xy[1] - 185) <= 161 * view.zoom
-										? (projection.invert?.(xy) ?? null)
-										: null;
-								drag.current = {
-									x: event.clientX,
-									y: event.clientY,
-									origin: view,
-									marker: countries.find((c) => c.code === marker),
-									point,
-								};
-								event.currentTarget.setPointerCapture(event.pointerId);
-							}}
-							onPointerMove={(event) => {
-								const last = drag.current;
-								if (!(last && event.isPrimary)) {
-									return;
-								}
-								const dx = event.clientX - last.x,
-									dy = event.clientY - last.y;
-								if (
-									Math.hypot(dx, dy) < 4 ||
-									(event.pointerType === "touch" && Math.abs(dy) > Math.abs(dx))
-								) {
-									return;
-								}
-								last.point = null;
-								last.marker = undefined;
-								setSelection(undefined);
-								const speed =
-									145 / (event.currentTarget.clientHeight * last.origin.zoom);
-								setView({
-									lng: longitude(last.origin.lng - dx * speed),
-									lat: latitude(last.origin.lat + dy * speed),
-									zoom: last.origin.zoom,
-								});
-							}}
-							onPointerUp={(event) => {
-								if (!event.isPrimary) {
-									return;
-								}
-								const { point, marker } = drag.current ?? {};
-								drag.current = null;
-								if (marker) {
-									select(marker);
-								} else if (point) {
-									const hit = countries.find((c) => geoContains(c, point));
-									if (hit) {
-										select(hit);
-									}
-								}
-							}}
-							onWheel={scroll}
-							role="img"
-							viewBox="0 0 500 370"
-						>
-							<title>Places I’ve visited and places I want to go</title>
-							{fallback && (
-								<>
-									<defs>
-										<pattern
-											height="4"
-											id="coast"
-											patternUnits="userSpaceOnUse"
-											width="4"
-										>
-											<rect fill="#243f36" height="4" width="4" />
-											<path d="M0 0h2v2H0zM2 2h2v2H2z" fill="#99d5b9" />
-										</pattern>
-									</defs>
-									<circle
-										cx="250"
-										cy="185"
-										fill="#152220"
-										r={161 * view.zoom}
-									/>
-									<path
-										d={
-											path({
-												type: "GeometryCollection",
-												geometries: countries,
-											}) ?? ""
-										}
-										fill="url(#coast)"
-										stroke="#17352b"
-										strokeWidth=".5"
-									/>
-								</>
-							)}
-							{selection && (
-								<path className="selected-country" d={path(selection) ?? ""} />
-							)}
-							{markers.map((c) => {
-								const coords = c.center;
-								if (geoDistance(coords, [view.lng, view.lat]) > Math.PI / 2) {
-									return null;
-								}
-								const pos = projection(coords);
-								if (!pos) {
-									return null;
-								}
-								const label = showLabels && offsets[c.code];
-								const room =
-									label && (label[0] < 0 ? pos[0] : 500 - pos[0]) > 165;
-
-								return (
-									<g
-										className={visited.includes(c.code) ? "pin" : "pin wish"}
-										data-code={c.code}
-										key={c.code}
-										transform={`translate(${pos[0]},${pos[1]})`}
-									>
-										{room && <PinLabel country={c} label={label} />}
-										<circle fill="#091e19" r={5} />
-										<circle r={3.5} stroke="#fff" strokeWidth="1" />
-										<title>{c.name}</title>
-									</g>
-								);
-							})}
-						</svg>
-						<div className="zoom">
-							<button
-								aria-label="Zoom in"
-								disabled={view.zoom >= maxZoom}
-								onClick={() => fly({ ...view, zoom: zoomLevel(view.zoom * 2) })}
-								type="button"
-							>
-								<PiPlusBold aria-hidden />
-							</button>
-							<button
-								aria-label="Zoom out"
-								disabled={view.zoom <= 1}
-								onClick={() => fly({ ...view, zoom: zoomLevel(view.zoom / 2) })}
-								type="button"
-							>
-								<PiMinusBold aria-hidden />
-							</button>
-							<button
-								aria-label="Reset globe"
-								onClick={() => select()}
-								title="Reset globe"
-								type="button"
-							>
-								<PiArrowCounterClockwiseBold aria-hidden />
-							</button>
-						</div>
-						{selection && (
-							<strong aria-live="polite" className="location">
-								{flag(selection.code)} {selection.name}
-							</strong>
-						)}
-					</>
+				{process.browser ? (
+					<canvas
+						aria-hidden
+						className="earth"
+						height={740}
+						hidden={fallback}
+						ref={canvas}
+						width={1000}
+					/>
 				) : (
-					<output>
-						{error ? (
-							<button
-								onClick={() => {
-									setError(false);
-								}}
-								type="button"
+					<img
+						alt=""
+						className="earth"
+						height={370}
+						loading={active ? "eager" : "lazy"}
+						src="./app/globe.svg"
+						width={500}
+					/>
+				)}
+				<svg
+					aria-label="Travel globe. Drag to rotate, scroll to zoom or choose a country from the list."
+					className="globe"
+					onPointerCancel={() => {
+						drag.current = null;
+					}}
+					onPointerDown={(event) => {
+						if (!event.isPrimary || event.button !== 0) {
+							return;
+						}
+						stop();
+						const box = event.currentTarget.getBoundingClientRect();
+						const xy: [number, number] = [
+							((event.clientX - box.left) * 500) / box.width,
+							((event.clientY - box.top) * 370) / box.height,
+						];
+						const marker =
+							event.target instanceof Element &&
+							event.target.closest("[data-code]")?.getAttribute("data-code");
+						const point =
+							Math.hypot(xy[0] - 250, xy[1] - 185) <= 161 * view.zoom
+								? (projection.invert?.(xy) ?? null)
+								: null;
+						drag.current = {
+							x: event.clientX,
+							y: event.clientY,
+							origin: view,
+							marker: countries.find((c) => c.code === marker),
+							point,
+						};
+						if (event.isTrusted) {
+							event.currentTarget.setPointerCapture(event.pointerId);
+						}
+					}}
+					onPointerMove={(event) => {
+						const last = drag.current;
+						if (!(last && event.isPrimary)) {
+							return;
+						}
+						const dx = event.clientX - last.x,
+							dy = event.clientY - last.y;
+						if (
+							Math.hypot(dx, dy) < 4 ||
+							(event.pointerType === "touch" && Math.abs(dy) > Math.abs(dx))
+						) {
+							return;
+						}
+						last.point = null;
+						last.marker = undefined;
+						setSelection(undefined);
+						const speed =
+							145 / (event.currentTarget.clientHeight * last.origin.zoom);
+						setView({
+							lng: longitude(last.origin.lng - dx * speed),
+							lat: latitude(last.origin.lat + dy * speed),
+							zoom: last.origin.zoom,
+						});
+					}}
+					onPointerUp={(event) => {
+						if (!event.isPrimary) {
+							return;
+						}
+						const { point, marker } = drag.current ?? {};
+						drag.current = null;
+						if (marker) {
+							select(marker);
+						} else if (point) {
+							const hit = countries.find((c) => geoContains(c, point));
+							if (hit) {
+								select(hit);
+							}
+						}
+					}}
+					onWheel={scroll}
+					role="img"
+					viewBox="0 0 500 370"
+				>
+					<title>Places I’ve visited and places I want to go</title>
+					{fallback && (
+						<Land
+							outline={
+								path({ type: "GeometryCollection", geometries: countries }) ??
+								""
+							}
+							zoom={view.zoom}
+						/>
+					)}
+					{selection && (
+						<path className="selected-country" d={path(selection) ?? ""} />
+					)}
+					{markers.map((c) => {
+						const coords = c.center;
+						if (geoDistance(coords, [view.lng, view.lat]) > Math.PI / 2) {
+							return null;
+						}
+						const pos = projection(coords);
+						if (!pos) {
+							return null;
+						}
+						const label = showLabels && offsets[c.code];
+						const room = label && (label[0] < 0 ? pos[0] : 500 - pos[0]) > 165;
+
+						return (
+							<g
+								className={visited.includes(c.code) ? "pin" : "pin wish"}
+								data-code={c.code}
+								key={c.code}
+								transform={`translate(${pos[0]},${pos[1]})`}
 							>
-								Couldn’t load the map. Try again
-							</button>
-						) : (
-							<>
-								<span>Loading globe…</span>
-								<a hidden href="/map">
-									Couldn’t load the map. Try again
-								</a>
-							</>
-						)}
-					</output>
+								{room && <PinLabel country={c} label={label} />}
+								<circle fill="#091e19" r={5} />
+								<circle r={3.5} stroke="#fff" strokeWidth="1" />
+								<title>{c.name}</title>
+							</g>
+						);
+					})}
+				</svg>
+				<div className="zoom">
+					<button
+						aria-label="Zoom in"
+						disabled={view.zoom >= maxZoom}
+						onClick={() => fly({ ...view, zoom: zoomLevel(view.zoom * 2) })}
+						type="button"
+					>
+						<PiPlusBold aria-hidden />
+					</button>
+					<button
+						aria-label="Zoom out"
+						disabled={view.zoom <= 1}
+						onClick={() => fly({ ...view, zoom: zoomLevel(view.zoom / 2) })}
+						type="button"
+					>
+						<PiMinusBold aria-hidden />
+					</button>
+					<button
+						aria-label="Reset globe"
+						onClick={() => select()}
+						title="Reset globe"
+						type="button"
+					>
+						<PiArrowCounterClockwiseBold aria-hidden />
+					</button>
+				</div>
+				{selection && (
+					<strong aria-live="polite" className="location">
+						{flag(selection.code)} {selection.name}
+					</strong>
 				)}
 			</div>
 			<div className="places">
@@ -527,6 +565,7 @@ export function WorldMap({ active }: { active: boolean }) {
 						<li key={codes[i]}>
 							<button
 								aria-pressed={!!country && selection === country}
+								data-code={codes[i]}
 								disabled={!country}
 								onClick={() => select(country)}
 								type="button"
@@ -547,6 +586,11 @@ export function WorldMap({ active }: { active: boolean }) {
 	);
 }
 
-export function renderMap(panel: HTMLElement) {
-	render(<WorldMap active={!panel.inert} />, panel);
+export function renderMap(panel: HTMLElement, data: { geometries: Country[] }) {
+	const countries = readCountries(data);
+	function update() {
+		render(<WorldMap active={!panel.inert} countries={countries} />, panel);
+	}
+	update();
+	return update;
 }

@@ -1,6 +1,6 @@
 const trailingSlash = /\/$/;
 
-function one<T extends Element = HTMLElement>(
+export function one<T extends Element = HTMLElement>(
 	root: ParentNode,
 	selector: string
 ) {
@@ -11,7 +11,7 @@ function one<T extends Element = HTMLElement>(
 	return el;
 }
 
-function choices(group: Element, select: (index: number) => void) {
+export function choices(group: Element, select: (index: number) => void) {
 	const buttons = group.querySelectorAll("button");
 	buttons.forEach((button, index) => {
 		button.onclick = () => {
@@ -23,151 +23,123 @@ function choices(group: Element, select: (index: number) => void) {
 	});
 }
 
-export function changeText(first: number, second: number, label: string) {
-	if (first === second) {
-		return "Equal";
-	}
-	const direction =
-		first < second
-			? label
-			: label.replace("less", "more").replace("smaller", "larger");
-	return `${Math.abs(100 - (100 * first) / second).toFixed(1)}% ${direction}`;
-}
-
-function inspectSamples(result: HTMLElement) {
-	const slider = one<HTMLInputElement>(result, ".tracks input");
-	const caption = one(result, ".sample-key span");
-	const text = caption.textContent;
-	const difference = result.querySelector<HTMLElement>("[data-change]");
-	const summary = difference?.textContent ?? "";
-	const unit = result.dataset.unit;
-	const count = Number(slider.max);
-	const sampleLabel = (i: number) =>
-		unit === "MB" ? `${i - 1} s of ${count - 1} s` : `Run ${i} of ${count}`;
-	const rows = [...result.querySelectorAll<HTMLElement>("[data-values]")].map(
-		(node) => ({
-			node,
-			name: node.previousElementSibling?.textContent,
-			values: node.dataset.values?.split(",").map(Number) ?? [],
-			median: node.textContent,
-		})
+function plainClick(event: MouseEvent) {
+	return !(
+		event.metaKey ||
+		event.ctrlKey ||
+		event.altKey ||
+		event.shiftKey ||
+		event.button
 	);
-	let selected = 0;
-	const update = () => {
-		const i = slider.valueAsNumber;
-		if (selected === i) {
-			return;
-		}
-		selected = i;
-		if (difference?.dataset.change) {
-			difference.classList.toggle(
-				"slower",
-				i > 0 && rows[0].values[i - 1] > rows[1].values[i - 1]
-			);
-			difference.textContent = i
-				? changeText(
-						rows[0].values[i - 1],
-						rows[1].values[i - 1],
-						difference.dataset.change
-					)
-				: summary;
-		}
-		caption.textContent = i ? sampleLabel(i) : text;
-		result.style.setProperty("--position", String(i - 1));
-		for (const { node, values, median } of rows) {
-			const display = values[i - 1]?.toLocaleString("en-US", {
-				maximumFractionDigits: 2,
-			});
-			node.textContent = display ? `${display} ${unit}` : median;
-		}
-		slider.setAttribute(
-			"aria-valuetext",
-			[
-				caption.textContent,
-				...rows.map(({ node, name }) => `${name} ${node.textContent}`),
-			].join(", ")
-		);
-	};
-	slider.oninput = update;
-	const inspect = (event: PointerEvent) => {
-		const index = Math.floor((event.offsetX / slider.clientWidth) * count);
-		slider.valueAsNumber = Math.max(1, index + 1);
-		update();
-	};
-	slider.onpointerdown = (event) => {
-		event.preventDefault();
-		slider.focus({ preventScroll: true });
-		slider.setPointerCapture(event.pointerId);
-		inspect(event);
-	};
-	slider.onpointermove = inspect;
-	const reset = () => {
-		slider.value = "0";
-		update();
-	};
-	slider.onblur = reset;
-	slider.onpointerleave = (event) => {
-		if (event.pointerType === "mouse") {
-			reset();
-		}
-	};
 }
 
-function compare(group: HTMLElement) {
-	const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-	const results = group.querySelectorAll<HTMLElement>(".result");
-	const details = group.querySelector("details");
-	let current = results[0];
-	choices(one(group, ".metrics"), (index) => {
-		const next = results[index];
-		if (next === current) {
+function globe(map: HTMLElement) {
+	const svg = one<SVGSVGElement>(map, ".globe");
+	const feedback = document.createElement("output");
+	const retry = document.createElement("button");
+	retry.textContent = "Couldn’t load the map. Try again";
+	let update: (() => void) | undefined;
+	let request: AbortController | undefined;
+	let queue: (() => void)[] | undefined;
+	const listeners = new AbortController();
+	const { signal } = listeners;
+
+	function activate(action: () => void) {
+		if (queue) {
+			queue.push(action);
 			return;
 		}
-		if (details) {
-			const setup = details.querySelector<HTMLElement>(
-				`[data-reading="${index}"]`
-			);
-			details.hidden = !setup;
-			for (const item of details.querySelectorAll("section")) {
-				item.hidden = item !== setup;
+		queue = [action];
+		load(queue);
+	}
+	async function load(actions: (() => void)[]) {
+		feedback.textContent = "Loading globe…";
+		one(map, ".sky").append(feedback);
+		const controller = new AbortController();
+		request = controller;
+		try {
+			const [module, data] = await Promise.all([
+				import("./world-map"),
+				fetch("/countries.geojson", { signal: controller.signal }).then(
+					(response) => {
+						if (!response.ok) {
+							throw new Error("Map unavailable");
+						}
+						return response.json();
+					}
+				),
+			]);
+			if (controller.signal.aborted) {
+				return;
+			}
+			update = module.renderMap(map, data);
+			listeners.abort();
+			feedback.remove();
+			for (const replay of actions) {
+				replay();
+			}
+		} catch {
+			if (queue === actions) {
+				controller.abort();
+				feedback.replaceChildren(retry);
+			}
+		} finally {
+			if (queue === actions) {
+				queue = undefined;
 			}
 		}
-		current.hidden = true;
-		next.hidden = false;
-		if (!reduced.matches) {
-			const old = current.querySelectorAll("i");
-			next.querySelectorAll("i").forEach((bar, i) => {
-				bar.animate(
-					{ width: [old[i]?.style.width ?? "0%", bar.style.width] },
-					{ duration: 260, easing: "ease" }
-				);
-			});
-		}
-		current = next;
-	});
-}
-
-function install(group: HTMLElement) {
-	const command = one(group, "code");
-	const button = one<HTMLButtonElement>(group, "button");
-	const [copy, check] = button.querySelectorAll("svg");
-	const label = one(button, "span");
-
-	function status(message: string) {
-		label.textContent = message;
-		copy.style.display = message === "Copied" ? "none" : "";
-		check.style.display = message === "Copied" ? "" : "none";
 	}
-
-	button.onblur = () => status("Copy");
-	button.onclick = async () => {
-		try {
-			await navigator.clipboard.writeText(command.textContent);
-			status("Copied");
-		} catch {
-			window.getSelection()?.selectAllChildren(command);
-			status("Retry");
+	retry.onclick = () => activate(() => feedback.remove());
+	map.addEventListener(
+		"click",
+		(event) => {
+			const button =
+				event.target instanceof Element && event.target.closest("button");
+			if (button && button !== retry) {
+				activate(() => button.click());
+			}
+		},
+		{ signal }
+	);
+	svg.addEventListener(
+		"wheel",
+		(event) => {
+			if (event.ctrlKey || event.metaKey || !event.cancelable) {
+				return;
+			}
+			event.preventDefault();
+			activate(() => svg.dispatchEvent(new WheelEvent("wheel", event)));
+		},
+		{ passive: false, signal }
+	);
+	for (const type of [
+		"pointerdown",
+		"pointermove",
+		"pointerup",
+		"pointercancel",
+	] as const) {
+		svg.addEventListener(
+			type,
+			(event) => {
+				if (!event.isPrimary || (type !== "pointerdown" && !queue)) {
+					return;
+				}
+				const target = event.target;
+				if (type === "pointerdown") {
+					svg.setPointerCapture(event.pointerId);
+				}
+				activate(() => target?.dispatchEvent(new PointerEvent(type, event)));
+			},
+			{ signal }
+		);
+	}
+	return () => {
+		if (map.inert) {
+			request?.abort();
+			queue = undefined;
+			feedback.remove();
 		}
+		update?.();
 	};
 }
 
@@ -177,20 +149,9 @@ function navigation(root: HTMLElement) {
 	const views = one(root, ".views");
 	const slider = one(root, ".slider");
 	const map = one(root, ".panel:last-child");
-	let renderMap: typeof import("./world-map").renderMap | undefined;
-
-	async function updateMap() {
-		if (!(map.inert || renderMap)) {
-			try {
-				({ renderMap } = await import("./world-map"));
-			} catch {
-				one(map, "output span").hidden = true;
-				one(map, "output a").hidden = false;
-				return;
-			}
-		}
-		renderMap?.(map);
-	}
+	const updateMap = globe(map);
+	const canonical = one<HTMLLinkElement>(document, "link[rel=canonical]");
+	const og = one<HTMLMetaElement>(document, 'meta[property="og:url"]');
 
 	function sync() {
 		const path = location.pathname.replace(trailingSlash, "") || "/";
@@ -206,6 +167,8 @@ function navigation(root: HTMLElement) {
 				tab.removeAttribute("aria-current");
 			}
 		}
+		canonical.href = new URL(path, canonical.href).href;
+		og.content = canonical.href;
 		views.inert = !map.inert;
 		slider.style.transform = `translateX(${index * 100}%)`;
 		updateMap();
@@ -213,13 +176,7 @@ function navigation(root: HTMLElement) {
 
 	for (const tab of tabs) {
 		tab.onclick = (event) => {
-			if (
-				event.metaKey ||
-				event.ctrlKey ||
-				event.altKey ||
-				event.shiftKey ||
-				event.button !== 0
-			) {
+			if (!plainClick(event)) {
 				return;
 			}
 			event.preventDefault();
@@ -236,28 +193,109 @@ function navigation(root: HTMLElement) {
 		grid,
 		name: grid.className,
 	}));
-	choices(views, (index) => {
+	const deck = one(root, ".deck");
+	let width = 0;
+	let list = false;
+	function show(asList: boolean) {
 		for (const { grid, name } of grids) {
-			grid.className = index ? "list" : name;
+			grid.className = asList ? "list" : name;
+		}
+	}
+	function reserve() {
+		// Measure the alternate view at this width before changing the visible cards.
+		show(!list);
+		width = deck.getBoundingClientRect().width;
+		deck.style.minHeight = `${Math.max(
+			...Array.from(panels, (panel) => panel.getBoundingClientRect().height)
+		)}px`;
+		show(list);
+	}
+	choices(views, (index) => {
+		if (list !== Boolean(index)) {
+			list = Boolean(index);
+			reserve();
 		}
 	});
+	new ResizeObserver(([entry]) => {
+		if (width && width !== entry.contentRect.width) {
+			reserve();
+		}
+	}).observe(deck);
+}
+
+async function fetchProject(href: string, signal: AbortSignal) {
+	const [response, module] = await Promise.all([
+		fetch(href, { signal }),
+		import("./details.client"),
+	]);
+	if (!response.ok) {
+		throw new Error(`Project unavailable (${response.status})`);
+	}
+	const doc = new DOMParser().parseFromString(
+		await response.text(),
+		"text/html"
+	);
+	const article = one(doc, "article.project");
+	one<HTMLFormElement>(article, "form").method = "dialog";
+	module.default(article);
+	return article;
 }
 
 export default function mount(root: HTMLElement) {
 	navigation(root);
-	if (!("commandForElement" in HTMLButtonElement.prototype)) {
-		for (const entry of root.querySelectorAll<HTMLButtonElement>(".entry")) {
-			entry.onclick = () => {
-				const dialog = entry.nextElementSibling;
-				if (dialog instanceof HTMLDialogElement) {
-					dialog.showModal();
-				}
-			};
+	const dialog = one<HTMLDialogElement>(root, "dialog");
+	const status = one(dialog, "form");
+	const error = one<HTMLAnchorElement>(status, "a");
+	let pending: AbortController | undefined;
+	function cancel() {
+		pending?.abort();
+	}
+	root.addEventListener("click", cancel, true);
+	window.addEventListener("popstate", cancel);
+	window.addEventListener("keydown", (event) => {
+		if (event.key === "Escape") {
+			cancel();
+		}
+	});
+	async function load(entry: HTMLAnchorElement) {
+		const controller = new AbortController();
+		pending = controller;
+		entry.setAttribute("aria-busy", "true");
+		try {
+			const project = await fetchProject(entry.href, controller.signal);
+			if (!controller.signal.aborted) {
+				return project;
+			}
+		} catch {
+			if (!controller.signal.aborted) {
+				error.href = entry.href;
+				dialog.removeAttribute("aria-labelledby");
+				dialog.replaceChildren(status);
+				dialog.showModal();
+			}
+		} finally {
+			if (pending === controller) {
+				pending = undefined;
+			}
+			entry.removeAttribute("aria-busy");
 		}
 	}
-	root.querySelectorAll<HTMLElement>(".install").forEach(install);
-	root
-		.querySelectorAll<HTMLElement>(".result:has(.plot-pairs)")
-		.forEach(inspectSamples);
-	root.querySelectorAll<HTMLElement>(".inset:has(.metrics)").forEach(compare);
+	for (const entry of root.querySelectorAll<HTMLAnchorElement>(".entry")) {
+		let details: HTMLElement | undefined;
+		entry.onclick = async (event) => {
+			if (!plainClick(event)) {
+				return;
+			}
+			event.preventDefault();
+			const project = details ?? (await load(entry));
+			if (!project) {
+				return;
+			}
+			details = project;
+			dialog.replaceChildren(project);
+			dialog.setAttribute("aria-labelledby", "project-title");
+			dialog.showModal();
+			dialog.scrollTop = 0;
+		};
+	}
 }
