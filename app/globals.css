@@ -242,6 +242,7 @@ header a {
 	white-space: nowrap;
 }
 .plot {
+	container-type: size;
 	height: 78px;
 	position: relative;
 	color: var(--mint);
@@ -1019,7 +1020,8 @@ dl div {
 	position: absolute;
 	top: 0;
 	bottom: 0;
-	left: calc(100% * var(--position, -1) / var(--count));
+	left: 0;
+	translate: calc(100% * var(--position, -1)) 0;
 	width: calc(100% / var(--count));
 	pointer-events: none;
 	background: #ffffff24;
@@ -1039,6 +1041,11 @@ dl div {
 }
 .plot-pairs ~ .reading {
 	margin-top: 8px;
+}
+.plot-pairs ~ .reading strong {
+	flex: 1;
+	text-align: right;
+	white-space: nowrap;
 }
 .plot-pairs ~ .reading span::before {
 	display: inline-block;

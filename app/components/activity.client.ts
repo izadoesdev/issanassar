@@ -113,8 +113,8 @@ export default function mount(root: HTMLElement, { initial }: ActivityProps) {
 		cursor.hidden = index === null;
 		label.textContent = index === null ? data.summary : data.detail(index);
 		if (index !== null) {
-			cursor.style.left = `${(index / data.last) * 100}%`;
-			dot.style.top = `${data.y[index]}%`;
+			cursor.style.translate = `${(index / data.last) * 100}cqw`;
+			dot.style.transform = `translateY(${data.y[index]}cqh)`;
 		}
 	}
 
