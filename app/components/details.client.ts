@@ -155,3 +155,17 @@ export default function mount(root: HTMLElement) {
 		.forEach(inspectSamples);
 	root.querySelectorAll<HTMLElement>(".inset:has(.metrics)").forEach(compare);
 }
+
+export async function readProject(response: Response) {
+	if (!response.ok) {
+		throw new Error(`Project unavailable (${response.status})`);
+	}
+	const doc = new DOMParser().parseFromString(
+		await response.text(),
+		"text/html"
+	);
+	const article = one(doc, "article.project");
+	one<HTMLFormElement>(article, "form").method = "dialog";
+	mount(article);
+	return article;
+}

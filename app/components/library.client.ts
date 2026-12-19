@@ -58,21 +58,11 @@ function globe(map: HTMLElement) {
 		const controller = new AbortController();
 		request = controller;
 		try {
-			const [module, data] = await Promise.all([
+			const [module, response] = await Promise.all([
 				import("./world-map"),
-				fetch("/countries.geojson", { signal: controller.signal }).then(
-					(response) => {
-						if (!response.ok) {
-							throw new Error("Map unavailable");
-						}
-						return response.json();
-					}
-				),
+				fetch("/countries.geojson", { signal: controller.signal }),
 			]);
-			if (controller.signal.aborted) {
-				return;
-			}
-			update = module.renderMap(map, data);
+			update = await module.renderMap(map, response, controller.signal);
 			listeners.abort();
 			feedback.remove();
 			for (const replay of actions) {
@@ -223,24 +213,6 @@ function navigation(root: HTMLElement) {
 	}).observe(deck);
 }
 
-async function fetchProject(href: string, signal: AbortSignal) {
-	const [response, module] = await Promise.all([
-		fetch(href, { signal }),
-		import("./details.client"),
-	]);
-	if (!response.ok) {
-		throw new Error(`Project unavailable (${response.status})`);
-	}
-	const doc = new DOMParser().parseFromString(
-		await response.text(),
-		"text/html"
-	);
-	const article = one(doc, "article.project");
-	one<HTMLFormElement>(article, "form").method = "dialog";
-	module.default(article);
-	return article;
-}
-
 export default function mount(root: HTMLElement) {
 	navigation(root);
 	const dialog = one<HTMLDialogElement>(root, "dialog");
@@ -262,7 +234,11 @@ export default function mount(root: HTMLElement) {
 		pending = controller;
 		entry.setAttribute("aria-busy", "true");
 		try {
-			const project = await fetchProject(entry.href, controller.signal);
+			const [response, module] = await Promise.all([
+				fetch(entry.href, { signal: controller.signal }),
+				import("./details.client"),
+			]);
+			const project = await module.readProject(response);
 			if (!controller.signal.aborted) {
 				return project;
 			}

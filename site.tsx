@@ -1,3 +1,4 @@
+import { Transpiler } from "bun";
 import type { Site } from "halftonejs";
 import { FaGithub, FaLinkedin, FaXTwitter } from "react-icons/fa6";
 import { FiMail } from "react-icons/fi";
@@ -36,13 +37,35 @@ const url = "https://www.izadoesdev.com/";
 const image = new URL("og-image", url).href;
 const contributions = await getContributions();
 
+// A CDN edge can briefly serve new HTML before its assets. Retry only the failed resource, once.
+const retryAssets = new Transpiler({
+	minifyWhitespace: true,
+}).transformSync(`
+addEventListener("error", ({target: e}) => {
+ if (e.rel !== "stylesheet" && e.type !== "module") return;
+ const url = e.href || e.src;
+ if (!url.startsWith(location.origin + "/") || url.includes("?")) return;
+ if (e.href) {
+  const root = document.documentElement;
+  root.hidden = true;
+  e.onload = () => root.hidden = false;
+  setTimeout(e.onload, 2500);
+ }
+ setTimeout(() => {
+  if (e.href) e.href += "?retry";
+  else import(url + "?retry").catch(console.error);
+ }, 500);
+}, true);`);
+
 export default {
 	description,
 	origin: url,
-	maxClientBytes: 8192,
+	maxClientBytes: 8192 - Buffer.byteLength(retryAssets),
 	style: "app/globals.css",
 	head: (
 		<>
+			{/* biome-ignore lint/security/noDangerouslySetInnerHtml: Static script, no input or interpolated data. */}
+			<script dangerouslySetInnerHTML={{ __html: retryAssets }} />
 			<link href="/favicon-32x32.png" rel="icon" type="image/png" />
 			<link href="/apple-touch-icon.png" rel="apple-touch-icon" />
 			<meta content={title} name="author" />

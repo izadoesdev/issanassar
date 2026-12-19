@@ -586,7 +586,16 @@ export function WorldMap({
 	);
 }
 
-export function renderMap(panel: HTMLElement, data: { geometries: Country[] }) {
+export async function renderMap(
+	panel: HTMLElement,
+	response: Response,
+	signal: AbortSignal
+) {
+	if (!response.ok) {
+		throw new Error("Map unavailable");
+	}
+	const data = await response.json();
+	signal.throwIfAborted();
 	const countries = readCountries(data);
 	function update() {
 		render(<WorldMap active={!panel.inert} countries={countries} />, panel);
