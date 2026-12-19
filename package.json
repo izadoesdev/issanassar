@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "d3-geo": "^3.1.2",
-    "halftonejs": "github:izadoesdev/halftone#8901c4cb04e7e950b3d9b7d25deab2ed11579e0a",
+    "halftonejs": "github:izadoesdev/halftone#1e051d357ee8c90dcd27312a17afe315eea43010",
     "preact": "^11.3.0",
     "react": "npm:@preact/compat@18.3.2",
     "react-icons": "^5.5.0"

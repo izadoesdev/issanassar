@@ -217,6 +217,7 @@ export default function mount(root: HTMLElement) {
 			if (request) {
 				return request;
 			}
+			document.head.append(one<HTMLTemplateElement>(entry, "template").content);
 			controller = new AbortController();
 			const { signal } = controller;
 			request = Promise.all([

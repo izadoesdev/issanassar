@@ -70,7 +70,7 @@ export default {
 	assets: globeAssets,
 	maxClientBytes: 8192,
 	maxTransferBytes: 16_384,
-	style: "app/globals.css",
+
 	head: (
 		<>
 			{/* biome-ignore lint/security/noDangerouslySetInnerHtml: Static script, no input or interpolated data. */}

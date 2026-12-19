@@ -1,4 +1,4 @@
-import { enhance, Image } from "halftonejs";
+import { enhance, Image, ImagePreload } from "halftonejs";
 import {
 	PiArrowsOutSimple,
 	PiArrowUpRightBold,
@@ -238,7 +238,9 @@ const cpuSamples = [
 	42.7,
 ];
 
-function Cover({ id }: { id: string }) {
+function Cover({ id, active }: { id: string; active: boolean }) {
+	const loading = active ? "eager" : "lazy";
+	const sizes = (grid: string) => (active ? grid : `auto, ${grid}`);
 	return (
 		<span aria-hidden className={`cover ${id}`}>
 			{id === "databuddy" && (
@@ -247,7 +249,8 @@ function Cover({ id }: { id: string }) {
 						alt=""
 						className="cover-art"
 						height={187}
-						sizes="auto, (max-width: 600px) 130px, 236px"
+						loading={loading}
+						sizes={sizes("(max-width: 600px) calc(29vw - 14px), 236px")}
 						src="./public/valley.webp"
 						width={280}
 						widths={[67, 134, 200, 472]}
@@ -255,7 +258,8 @@ function Cover({ id }: { id: string }) {
 					<Image
 						alt=""
 						height={98}
-						sizes="auto, 98px"
+						loading={loading}
+						sizes={sizes("(max-width: 600px) calc(9.28vw - 4px), 76px")}
 						src="./public/databuddy.png"
 						width={98}
 						widths={[32, 48, 80, 160]}
@@ -266,8 +270,9 @@ function Cover({ id }: { id: string }) {
 				<Image
 					alt=""
 					className="cover-art"
-					sizes="auto, (max-width: 600px) calc(100vw - 48px), 364px"
-					src={`./public/screens/${id}.webp`}
+					loading={loading}
+					sizes={sizes("(max-width: 600px) calc(100vw - 48px), 364px")}
+					src={`./public${fullSize(id)}`}
 					width={364}
 					widths={[67, 134, 201, 280, 552, 1104]}
 				/>
@@ -329,15 +334,30 @@ function Cover({ id }: { id: string }) {
 
 const projectPath = (id: string) => `/projects/${id}`;
 
+const fullSize = (id: string) => `/screens/${id}.webp`;
+function screenshot(id: string) {
+	return {
+		src: `./public${fullSize(id)}`,
+		width: 512,
+		widths: [368, 736],
+		sizes: "(max-width: 600px) calc(94vw - 38px), 512px",
+	} as const;
+}
+
 function ProjectEntry({
+	active,
 	project: { id, title, subtitle, info },
 }: {
+	active: boolean;
 	project: Project;
 }) {
 	return (
 		<li>
 			<a aria-haspopup="dialog" className="entry" href={projectPath(id)}>
-				<Cover id={id} />
+				<template>
+					<ImagePreload {...screenshot(id)} />
+				</template>
+				<Cover active={active} id={id} />
 				<span className="caption">
 					<strong>{title}</strong>
 					<span>{info}</span>
@@ -355,7 +375,6 @@ function ProjectDetails({ id }: { id: string }) {
 	if (!project) {
 		throw new Error(`Unknown project ${id}`);
 	}
-	const screenshot = `/screens/${project.id}.webp`;
 	const {
 		title,
 		platform,
@@ -386,16 +405,11 @@ function ProjectDetails({ id }: { id: string }) {
 					<a
 						aria-label={`Open full-size screenshot of ${title}`}
 						className="screenshot"
-						href={screenshot}
+						href={fullSize(id)}
 						rel="noreferrer"
 						target="_blank"
 					>
-						<Image
-							alt={screen}
-							src={`./public${screenshot}`}
-							width={512}
-							widths={[368, 736]}
-						/>
+						<Image {...screenshot(id)} alt={screen} priority />
 						<PiArrowsOutSimple aria-hidden />
 					</a>
 					<p>{description}</p>
@@ -449,6 +463,7 @@ function ProjectDetails({ id }: { id: string }) {
 const Details = enhance(import.meta, ProjectDetails, "./details.client.ts");
 export const projectPages = projects.map(({ id, title, description }) => ({
 	path: projectPath(id),
+	style: "app/globals.css",
 	title: `${title} · Issa Nassar`,
 	description,
 	body: <Details id={id} />,
@@ -508,7 +523,11 @@ function Library({ initialPath }: { initialPath: string }) {
 					<div className="panel" inert={i !== index} key={tabs[i].href}>
 						<ul className={tabs[i].grid}>
 							{entries.map((project) => (
-								<ProjectEntry key={project.id} project={project} />
+								<ProjectEntry
+									active={i === index}
+									key={project.id}
+									project={project}
+								/>
 							))}
 						</ul>
 					</div>

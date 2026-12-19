@@ -25,7 +25,7 @@ function Activity({ initial }: ActivityProps) {
 					<p>{summary}</p>
 				</div>
 				<span className="period">
-					{times.map(({ iso, text }) => (
+					{times().map(({ iso, text }) => (
 						<time dateTime={iso} key={iso}>
 							{text}
 						</time>

@@ -15,6 +15,7 @@ import {
 	PiMinusBold,
 	PiPlusBold,
 } from "react-icons/pi";
+import { one } from "./controls";
 import { createEarth, type View } from "./earth";
 import { type Boundary, packCountries, unpackCountries } from "./geography";
 
@@ -205,12 +206,45 @@ if (!process.browser) {
 	}
 }
 
-export function WorldMap({
+const icons = {
+	plus: PiPlusBold,
+	minus: PiMinusBold,
+	reset: PiArrowCounterClockwiseBold,
+	locate: PiCrosshairSimpleBold,
+};
+
+function MapIcon({ name }: { name: keyof typeof icons }) {
+	return (
+		<svg aria-hidden="true" height="1em" width="1em">
+			<use href={`#map-${name}`} />
+		</svg>
+	);
+}
+
+// Keep the icon definitions outside the interactive tree so their renderer stays on the server.
+export function WorldMap({ active }: { active: boolean }) {
+	return (
+		<>
+			<svg aria-hidden="true" display="none">
+				<defs>
+					{Object.entries(icons).map(([name, Icon]) => (
+						<Icon id={`map-${name}`} key={name} />
+					))}
+				</defs>
+			</svg>
+			<div className="atlas">
+				<Atlas active={active} countries={preview} />
+			</div>
+		</>
+	);
+}
+
+function Atlas({
 	active,
-	countries = preview,
+	countries,
 }: {
 	active: boolean;
-	countries?: Country[];
+	countries: Country[];
 }) {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const earth = useRef<ReturnType<typeof createEarth>>(null);
@@ -369,7 +403,7 @@ export function WorldMap({
 		: items.filter((c) => c !== undefined);
 	const showLabels = !(selection || wishlistOpen) && view.zoom < 1.6;
 	return (
-		<div className="atlas" data-ready={process.browser || undefined}>
+		<>
 			<div className="sky">
 				{process.browser ? (
 					<canvas
@@ -514,7 +548,7 @@ export function WorldMap({
 						onClick={() => fly({ ...view, zoom: zoomLevel(view.zoom * 2) })}
 						type="button"
 					>
-						<PiPlusBold aria-hidden />
+						<MapIcon name="plus" />
 					</button>
 					<button
 						aria-label="Zoom out"
@@ -522,7 +556,7 @@ export function WorldMap({
 						onClick={() => fly({ ...view, zoom: zoomLevel(view.zoom / 2) })}
 						type="button"
 					>
-						<PiMinusBold aria-hidden />
+						<MapIcon name="minus" />
 					</button>
 					<button
 						aria-label="Reset globe"
@@ -530,7 +564,7 @@ export function WorldMap({
 						title="Reset globe"
 						type="button"
 					>
-						<PiArrowCounterClockwiseBold aria-hidden />
+						<MapIcon name="reset" />
 					</button>
 				</div>
 				{selection && (
@@ -574,7 +608,7 @@ export function WorldMap({
 							>
 								<span aria-hidden>{flag(codes[i])}</span>
 								{country?.name ?? regions.of(codes[i])}
-								{country && <PiCrosshairSimpleBold aria-hidden />}
+								{country && <MapIcon name="locate" />}
 							</button>
 						</li>
 					))}
@@ -584,7 +618,7 @@ export function WorldMap({
 					<span>Swipe to spin · Tap to explore</span>
 				</div>
 			</div>
-		</div>
+		</>
 	);
 }
 
@@ -594,9 +628,11 @@ export async function renderMap(
 	signal: AbortSignal
 ) {
 	const countries = readCountries(await unpackCountries(response, signal));
+	const atlas = one(panel, ".atlas");
 	function update() {
-		render(<WorldMap active={!panel.inert} countries={countries} />, panel);
+		render(<Atlas active={!panel.inert} countries={countries} />, atlas);
 	}
 	update();
+	atlas.dataset.ready = "true";
 	return update;
 }

@@ -1,13 +1,14 @@
 import type { getContributions } from "../contributions";
+import { one } from "./controls";
 
 type Calendar = Awaited<ReturnType<typeof getContributions>>;
 export type ActivityProps = { initial: Calendar };
 const day = 86_400_000;
-const dateFormat = new Intl.DateTimeFormat("en-US", {
+const format = new Intl.DateTimeFormat("en-US", {
 	month: "short",
 	day: "numeric",
 	timeZone: "UTC",
-});
+}).format;
 const notes = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36];
 
 export function chart({ counts, start }: Calendar) {
@@ -17,13 +18,14 @@ export function chart({ counts, start }: Calendar) {
 	const levels = counts.map((count) => Math.sqrt(count / peak));
 	const y = levels.map((value) => 95 - Math.round(value * 90));
 	const last = counts.length - 1;
-	const date = (i: number) => new Date(start + i * day);
+	const date = (i: number) => start + i * day;
 	const detail = (i: number) =>
-		`${dateFormat.format(date(i))} · ${counts[i]} ${counts[i] === 1 ? "contribution" : "contributions"}`;
-	const times = [date(0), date(last)].map((d, i) => ({
-		iso: d.toISOString().slice(0, 10),
-		text: dateFormat.format(d) + (i ? `, ${d.getUTCFullYear()}` : " –"),
-	}));
+		`${format(date(i))} · ${counts[i]} contribution${counts[i] === 1 ? "" : "s"}`;
+	const times = () =>
+		[new Date(start), new Date(date(last))].map((d, i) => ({
+			iso: d.toISOString().slice(0, 10),
+			text: format(d) + (i ? `, ${d.getUTCFullYear()}` : " –"),
+		}));
 
 	function paths() {
 		let curve = `M0 ${y[0]}`;
@@ -90,13 +92,13 @@ async function refresh(initial: Calendar, apply: (data: Calendar) => void) {
 }
 
 export default function mount(root: HTMLElement, { initial }: ActivityProps) {
-	const [button] = root.querySelectorAll("button");
+	const button = one<HTMLButtonElement>(root, "button");
 	const [play, pause] = button.querySelectorAll("svg");
 	const [period, error] = root.querySelectorAll("span");
-	const [label] = root.querySelectorAll("p");
-	const [range] = root.querySelectorAll("input");
-	const [cursor] = root.querySelectorAll<HTMLElement>(".cursor");
-	const [dot] = cursor.querySelectorAll("i");
+	const label = one(root, "p");
+	const range = one<HTMLInputElement>(root, "input");
+	const cursor = one(root, ".cursor");
+	const dot = one(cursor, "i");
 	const playLabel = button.title;
 	let data = chart(initial);
 	let audio: AudioContext | undefined;
@@ -186,9 +188,10 @@ export default function mount(root: HTMLElement, { initial }: ActivityProps) {
 		root.querySelectorAll(".plot svg > path").forEach((path, i) => {
 			path.setAttribute("d", paths[i]);
 		});
+		const times = data.times();
 		period.querySelectorAll("time").forEach((time, i) => {
-			time.dateTime = data.times[i].iso;
-			time.textContent = data.times[i].text;
+			time.dateTime = times[i].iso;
+			time.textContent = times[i].text;
 		});
 		playback(playing && !!data.total, position);
 	});

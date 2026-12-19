@@ -38,13 +38,17 @@ test("direct visits select the right tab and serve every local image and script"
 		globeAssets["app/countries.json"]
 	);
 	expect(files.has("/countries.geojson")).toBe(false);
-	let shared: string | undefined;
+	const css = new Set<string>();
+	const hints = new Map<string, string>();
 	const projects = new Map(
 		[...apps, ...games].map((project) => [`/projects/${project.id}`, project])
 	);
 	for (const href of ["/", "/games", "/map", ...projects.keys()]) {
 		const project = projects.get(href);
 		const links: string[] = [];
+		const ids = new Set<string>();
+		const icons: string[] = [];
+		const preloads: string[] = [];
 		let articles = 0;
 		let gamesWithThumbnails = 0;
 		let modernImages = 0;
@@ -84,6 +88,32 @@ test("direct visits select the right tab and serve every local image and script"
 					links.push(link.getAttribute("href") ?? "");
 				},
 			})
+			.on("[id]", {
+				element(el) {
+					ids.add(`#${el.getAttribute("id")}`);
+				},
+			})
+			.on("svg use", {
+				element(el) {
+					icons.push(el.getAttribute("href") ?? "");
+				},
+			})
+			.on(project ? "head link[as=image]" : "a.entry template link[as=image]", {
+				element(el) {
+					const sources = el.getAttribute("imagesrcset");
+					const sizes = el.getAttribute("imagesizes");
+					expect(sources).toBeTruthy();
+					expect(sizes).toBeTruthy();
+					preloads.push(
+						JSON.stringify([
+							el.getAttribute("href"),
+							sources,
+							sizes,
+							el.getAttribute("type"),
+						])
+					);
+				},
+			})
 			.on(".panel:not([inert]) img.earth", {
 				element() {
 					previews++;
@@ -93,7 +123,12 @@ test("direct visits select the right tab and serve every local image and script"
 				element(img) {
 					const candidates = img.getAttribute("srcset")?.split(",") ?? [];
 					const thumbnail = candidates.find((item) => item.endsWith(" 134w"));
-					expect(img.getAttribute("sizes")).toStartWith("auto,");
+					expect(img.getAttribute("loading")).toBe(
+						href === "/games" ? "eager" : "lazy"
+					);
+					expect(img.getAttribute("sizes")?.startsWith("auto,")).toBe(
+						href !== "/games"
+					);
 					expect(thumbnail).toBeDefined();
 					const file = files.get(thumbnail?.split(" ")[0] ?? "");
 					expect(file?.size).toBeLessThan(6000);
@@ -131,6 +166,24 @@ test("direct visits select the right tab and serve every local image and script"
 			.text();
 		expect(current).toEqual(project ? [] : [href]);
 		expect(articles).toBe(project ? 1 : 0);
+		if (project) {
+			expect(preloads).toHaveLength(1);
+			expect(hints.get(href)).toBe(preloads[0]);
+		} else {
+			expect(preloads).toHaveLength(links.length);
+			for (const [i, link] of links.entries()) {
+				if (hints.has(link)) {
+					expect(hints.get(link)).toBe(preloads[i]);
+				}
+				hints.set(link, preloads[i]);
+			}
+		}
+		if (!project) {
+			expect(icons.length).toBeGreaterThan(0);
+		}
+		for (const ref of icons) {
+			expect(ids.has(ref), ref).toBe(true);
+		}
 		expect(links).toEqual(project ? [] : [...projects.keys()]);
 		expect(previews).toBe(href === "/map" ? 1 : 0);
 		expect(assets).not.toContain("/countries.geojson");
@@ -144,9 +197,9 @@ test("direct visits select the right tab and serve every local image and script"
 		expect(visiblePlaces > 0).toBe(href === "/map");
 		expect(trackers).toBe(project ? 0 : 1);
 		const styles = assets.filter((path) => path.endsWith(".css"));
-		expect(styles).toHaveLength(project ? 1 : 2);
-		shared ??= styles[0];
-		expect(styles[0]).toBe(shared);
+		expect(styles).toHaveLength(1);
+		css.add(styles[0]);
+		expect(css.size).toBe(project ? 2 : 1);
 		const scripts = assets.filter((path) => path.endsWith(".js"));
 		expect(scripts).toHaveLength(1);
 		expect((await files.get(scripts[0])?.text())?.includes(maps[0])).toBe(

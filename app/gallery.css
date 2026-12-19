@@ -1,3 +1,4 @@
+@import "./globals.css";
 main {
 	width: min(748px, 100% - 48px);
 	min-height: 100svh;
