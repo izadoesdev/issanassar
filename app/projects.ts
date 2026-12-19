@@ -162,8 +162,8 @@ export const apps: Project[] = [
 		id: "b-side",
 		title: "B-Side",
 		subtitle: "Native Spotify player",
-		info: "33.71 MB",
-		platform: "macOS 13+ · Apple silicon · 0.2.1",
+		info: "33.75 MB",
+		platform: "macOS 13+ · Apple silicon · 0.2.2",
 		description:
 			"Browse Spotify playlists, manage your queue and switch to a compact player that stays on your Mac desktop.",
 		screen: "B-Side’s album library and playback controls",
@@ -171,7 +171,7 @@ export const apps: Project[] = [
 		links: [
 			{
 				label: "Download for Mac",
-				href: "https://github.com/izadoesdev/b-side/releases/download/v0.2.1/B-Side-0.2.1-arm64.tar.xz",
+				href: "https://github.com/izadoesdev/b-side/releases/download/v0.2.2/B-Side-0.2.2-arm64.tar.xz",
 			},
 			{ label: "Source", href: "https://github.com/izadoesdev/b-side" },
 			{
@@ -181,8 +181,8 @@ export const apps: Project[] = [
 		],
 		tip: "Spotify Premium is required to create a Soloist API key and pair through Spotify Connect for the first time.",
 		facts: [
-			["Download", "3.20 MB"],
-			["B-Side app", "8.41 MB"],
+			["Download", "3.21 MB"],
+			["B-Side app", "8.45 MB"],
 			["Engine & notices", "25.30 MB"],
 			["Built with", "Rust · GPUI"],
 		],
@@ -210,9 +210,9 @@ export const apps: Project[] = [
 				{
 					label: "Disk space",
 					title: "Installed app size",
-					values: [33.71, 458.15],
+					values: [33.75, 458.15],
 					difference: "smaller",
-					note: "Bundle file sizes for B-Side 0.2.1 and Spotify on the same Mac, including B-Side’s separate playback engine and notices. Both exclude caches and user data.",
+					note: "Bundle file sizes for B-Side 0.2.2 and Spotify on the same Mac, including B-Side’s separate playback engine and notices. Both exclude caches and user data.",
 				},
 			],
 		},
