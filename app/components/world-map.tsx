@@ -7,7 +7,7 @@ import {
 	geoPath,
 } from "d3-geo";
 import type { MultiPolygon, Polygon } from "geojson";
-import { memo } from "preact/compat";
+import { render } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import {
 	PiArrowCounterClockwiseBold,
@@ -23,6 +23,7 @@ type Country = (Polygon | MultiPolygon) & {
 	center: [number, number];
 };
 
+const regions = new Intl.DisplayNames("en", { type: "region", style: "short" });
 const visited = ["PS", "JO", "EG"];
 const wishlist =
 	"AE US CA JP KR CN DE FR IT ES NL BE CH AT SE GB AU SG HK KZ RU GR FI NO DK IE PT ID MY LB CY TR".split(
@@ -100,9 +101,11 @@ const offsets: Record<string, [number, number]> = {
 };
 
 function PinLabel({ name, label }: { name: string; label: [number, number] }) {
+	const line = `M0,0 L${label[0]},${label[1]} h${Math.sign(label[0]) * 19}`;
 	return (
 		<>
-			<path d={`M0,0 L${label[0]},${label[1]} h${Math.sign(label[0]) * 19}`} />
+			<path d={line} />
+			<path d={line} />
 			<text
 				textAnchor={label[0] < 0 ? "end" : "start"}
 				x={label[0] + Math.sign(label[0]) * 24}
@@ -114,7 +117,7 @@ function PinLabel({ name, label }: { name: string; label: [number, number] }) {
 	);
 }
 
-export default memo(function WorldMap({ active }: { active: boolean }) {
+function WorldMap({ active }: { active: boolean }) {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const earth = useRef<ReturnType<typeof createEarth>>(null);
 	const [fallback, setFallback] = useState(false);
@@ -275,10 +278,10 @@ export default memo(function WorldMap({ active }: { active: boolean }) {
 		.rotate([-view.lng, -view.lat]);
 	const path = geoPath(projection).digits(1);
 	const codes = wishlistOpen ? wishlist : visited;
-	const items = codes
-		.map((code) => countries.find((c) => c.code === code))
-		.filter((c) => c !== undefined);
-	const markers = selection ? [selection] : items;
+	const items = codes.map((code) => countries.find((c) => c.code === code));
+	const markers = selection
+		? [selection]
+		: items.filter((c) => c !== undefined);
 	const showLabels = !(selection || wishlistOpen) && view.zoom < 1.6;
 	return (
 		<div className="atlas">
@@ -334,7 +337,10 @@ export default memo(function WorldMap({ active }: { active: boolean }) {
 								}
 								const dx = event.clientX - last.x,
 									dy = event.clientY - last.y;
-								if (Math.hypot(dx, dy) < 4) {
+								if (
+									Math.hypot(dx, dy) < 4 ||
+									(event.pointerType === "touch" && Math.abs(dy) > Math.abs(dx))
+								) {
 									return;
 								}
 								last.point = null;
@@ -413,6 +419,8 @@ export default memo(function WorldMap({ active }: { active: boolean }) {
 									return null;
 								}
 								const label = showLabels && offsets[c.code];
+								const room =
+									label && (label[0] < 0 ? pos[0] : 500 - pos[0]) > 165;
 
 								return (
 									<g
@@ -421,8 +429,8 @@ export default memo(function WorldMap({ active }: { active: boolean }) {
 										key={c.code}
 										transform={`translate(${pos[0]},${pos[1]})`}
 									>
-										{label && <PinLabel label={label} name={c.name} />}
-										<circle opacity=".24" r={7} />
+										{room && <PinLabel label={label} name={c.name} />}
+										<circle fill="#091e19" r={5} />
 										<circle r={3.5} stroke="#fff" strokeWidth="1" />
 										<title>{c.name}</title>
 									</g>
@@ -502,16 +510,17 @@ export default memo(function WorldMap({ active }: { active: boolean }) {
 					</button>
 				</div>
 				<ul key={String(wishlistOpen)}>
-					{items.map((country) => (
-						<li key={country.code}>
+					{items.map((country, i) => (
+						<li key={codes[i]}>
 							<button
-								aria-pressed={selection === country}
+								aria-pressed={!!country && selection === country}
+								disabled={!country}
 								onClick={() => select(country)}
 								type="button"
 							>
-								<span aria-hidden>{flag(country.code)}</span>
-								{country.name}
-								<PiCrosshairSimpleBold aria-hidden />
+								<span aria-hidden>{flag(codes[i])}</span>
+								{country?.name ?? regions.of(codes[i])}
+								{country && <PiCrosshairSimpleBold aria-hidden />}
 							</button>
 						</li>
 					))}
@@ -523,4 +532,8 @@ export default memo(function WorldMap({ active }: { active: boolean }) {
 			</div>
 		</div>
 	);
-});
+}
+
+export function renderMap(panel: HTMLElement) {
+	render(<WorldMap active={!panel.inert} />, panel);
+}

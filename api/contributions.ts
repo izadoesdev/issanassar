@@ -1,11 +1,16 @@
-import { getContributions } from "../app/contributions";
+import { calendarTTL, getContributions } from "../app/contributions";
+
+let pending: ReturnType<typeof getContributions> | undefined;
 
 export async function GET() {
-	const calendar = await getContributions();
+	pending ??= getContributions().finally(() => {
+		pending = undefined;
+	});
+	const calendar = await pending;
+	const ttl = calendarTTL(calendar.start);
 	return Response.json(calendar, {
 		headers: {
-			"Cache-Control":
-				"public, max-age=300, s-maxage=86400, stale-while-revalidate=3600",
+			"Cache-Control": `public, max-age=${ttl}, s-maxage=${ttl}, stale-while-revalidate=300`,
 		},
 	});
 }

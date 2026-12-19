@@ -14,15 +14,15 @@ const contributions = await getContributions();
 
 export default {
 	description,
+	origin: url,
+	maxClientBytes: 8192,
 	style: "app/globals.css",
 	head: (
 		<>
 			<link href="/favicon-32x32.png" rel="icon" type="image/png" />
 			<link href="/apple-touch-icon.png" rel="apple-touch-icon" />
-			<link href={url} rel="canonical" />
 			<meta content={title} name="author" />
 			<meta content="website" property="og:type" />
-			<meta content={url} property="og:url" />
 			<meta content={title} property="og:title" />
 			<meta content={description} property="og:description" />
 			<meta content={image} property="og:image" />
@@ -99,6 +99,19 @@ export default {
 	pages: tabs.map(({ href }) => ({
 		path: href,
 		title,
+		head: (
+			<>
+				<meta content={new URL(href, url).href} property="og:url" />
+				{href === "/map" && (
+					<link
+						as="fetch"
+						crossOrigin="anonymous"
+						href="/countries.geojson"
+						rel="preload"
+					/>
+				)}
+			</>
+		),
 		body: <Library initialPath={href} />,
 	})),
 } satisfies Site;

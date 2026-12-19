@@ -449,13 +449,19 @@ ul {
 }
 .cover {
 	container-type: inline-size;
-	background-position: center;
-	background-size: cover;
 }
-:where(.panel:not([inert])) .databuddy {
-	background-image: url("/valley.webp");
+.cover-art {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	z-index: -1;
 }
-.databuddy img {
+.panel[inert] .cover img {
+	display: none;
+}
+.databuddy img:not(.cover-art) {
 	width: 32%;
 	height: auto;
 	mix-blend-mode: screen;
@@ -579,22 +585,16 @@ ul {
 		radial-gradient(#181818 46%, transparent 48%),
 		repeating-conic-gradient(#f6e6bf 0 15deg, #151617 16deg 60deg);
 }
-:where(.panel:not([inert])) .bobber {
-	background-image: url("/screens/bobber.webp");
-}
-:where(.panel:not([inert])) .holdfast {
-	background-image: url("/screens/holdfast.webp");
-}
 .games .cover {
 	aspect-ratio: 1.8;
 }
-.cover > * {
+.cover > :not(.cover-art) {
 	transition:
 		scale 0.3s,
 		rotate 0.3s;
 }
 @media (prefers-reduced-motion: no-preference) {
-	.entry:is(:hover, :focus-visible) .cover > * {
+	.entry:is(:hover, :focus-visible) .cover > :not(.cover-art) {
 		scale: 1.055;
 	}
 	.entry:is(:hover, :focus-visible) .cassette {
@@ -719,7 +719,7 @@ dialog::backdrop {
 }
 .overview,
 .data,
-.benchmark {
+.inset {
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
@@ -754,13 +754,13 @@ dialog::backdrop {
 	font-size: 14px;
 	color: var(--secondary);
 }
-.benchmark {
+.inset {
 	background: var(--background);
 	border-radius: 14px;
 	padding: 18px;
 }
-.bench-heading,
-.bench-heading a,
+.inset-heading,
+.inset-heading a,
 .metrics,
 .reading,
 dl div {
@@ -769,11 +769,11 @@ dl div {
 	justify-content: space-between;
 	gap: 6px;
 }
-.bench-heading a {
+.inset-heading a {
 	color: var(--secondary);
 	font-size: 13px;
 }
-.bench-heading a:hover {
+.inset-heading a:hover {
 	color: var(--text);
 }
 .metrics {
@@ -802,7 +802,6 @@ dl div {
 	font-weight: 550;
 	letter-spacing: -0.012em;
 }
-.distribution,
 .difference {
 	color: var(--mint);
 	font-size: 21px;
@@ -839,18 +838,59 @@ dl div {
 .reading:first-of-type i {
 	background: var(--mint);
 }
-@media (prefers-reduced-motion: no-preference) {
-	.reading i {
-		transition: width 0.26s ease;
-	}
-}
-.result p,
-.method {
+.inset p,
+.inset details,
+.traffic p {
 	font-size: 13px;
 	line-height: 1.5;
 }
+.inset summary {
+	cursor: pointer;
+	color: var(--mint);
+	user-select: none;
+}
+.inset details :is(p, div) {
+	margin-top: 10px;
+}
+.inset code {
+	display: block;
+	margin-top: 4px;
+	color: var(--secondary);
+	overflow-wrap: anywhere;
+	user-select: all;
+	font-size: 12px;
+}
+.traffic p {
+	margin-top: 4px;
+}
+.red-salt {
+	position: relative;
+}
+.red-salt img {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: 8px;
+}
+.red-salt span {
+	position: absolute;
+	transform: translate(-50%, -50%);
+	border-radius: 4px;
+	font-size: 12px;
+	font-weight: 550;
+	padding: 2px 5px;
+	white-space: nowrap;
+	background: #211910e8;
+	color: #fff5db;
+}
+.harbour {
+	aspect-ratio: 180 / 76;
+	border-radius: 8px;
+	background:
+		url("/bobber.svg") center 65% / 18% auto no-repeat,
+		url("/roadstead.svg") center / cover;
+}
 .result p {
-	min-height: 3lh;
 	margin-top: 16px;
 }
 .method {
@@ -1018,12 +1058,12 @@ dl div:last-child {
 	.metrics button {
 		font-size: 12px;
 	}
-	.benchmark {
+	.inset {
 		padding: 14px;
 	}
 }
 @media (prefers-reduced-motion: reduce) {
-	.cover > * {
+	.cover > :not(.cover-art) {
 		transition: none;
 	}
 }
@@ -1080,9 +1120,13 @@ dl div:last-child {
 	fill: #9dbfff;
 }
 .pin path {
-	stroke: #dfebea;
-	stroke-width: 0.85;
+	stroke: #101815;
+	stroke-width: 3;
 	fill: none;
+}
+.pin path + path {
+	stroke: #dfebea;
+	stroke-width: 1;
 }
 .pin text {
 	fill: white;
@@ -1190,13 +1234,19 @@ dl div:last-child {
 	color: var(--muted);
 	flex-shrink: 0;
 }
-.places li button:is(:hover, [aria-pressed="true"]) {
+.places li button:disabled {
+	cursor: default;
+}
+.places li button:enabled:is(:hover, [aria-pressed="true"]) {
 	background: #2e2e33;
 }
 .places li span {
 	font-size: 20px;
 }
 @media (max-width: 690px) {
+	.pin text {
+		font-size: 18px;
+	}
 	.atlas {
 		grid-template-columns: 100%;
 	}

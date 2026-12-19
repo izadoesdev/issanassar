@@ -1,4 +1,3 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import {
 	PiArrowsOutSimple,
 	PiArrowUpRightBold,
@@ -15,94 +14,163 @@ import {
 	PiSquaresFourFill,
 	PiXBold,
 } from "react-icons/pi";
-import { island } from "../../folio";
-import { apps, games, type Project } from "../projects";
+import { enhance } from "../../folio";
+import { apps, type Comparison, games, type Project } from "../projects";
 
 function Install({ command }: { command: string }) {
-	const [status, setStatus] = useState("Copy");
-	async function copy() {
-		try {
-			await navigator.clipboard.writeText(command);
-			setStatus("Copied");
-		} catch {
-			setStatus("Select the command to copy");
-		}
-	}
 	return (
 		<div className="install">
 			<code>{command}</code>
-			<button
-				aria-live="polite"
-				onBlur={() => setStatus("Copy")}
-				onClick={copy}
-				type="button"
-			>
-				{status === "Copied" ? (
-					<PiCheckBold aria-hidden />
-				) : (
-					<PiCopyBold aria-hidden />
-				)}
-				{status}
+			<button aria-live="polite" type="button">
+				<PiCopyBold aria-hidden />
+				<PiCheckBold aria-hidden style={{ display: "none" }} />
+				<span>Copy</span>
 			</button>
 		</div>
 	);
 }
 
-function Benchmark({ data }: { data: Project["benchmark"] }) {
-	const [index, setIndex] = useState(0);
-	const reading = data.readings[index];
-	const { unit, values, note, title } = reading;
-	const series = reading.series ?? data.series;
-	const source = reading.source ?? data.source;
+function Result({ data, index }: { data: Comparison; index: number }) {
+	const { values, note, title } = data.readings[index];
+	const { series, unit } = data;
 	const largest = Math.max(...values);
 	return (
-		<div className="benchmark">
-			<div className="bench-heading">
-				<h3>Benchmarks</h3>
+		<div className="result" hidden={index !== 0}>
+			<h4>{title}</h4>
+			<strong className="difference">
+				{((1 - values[0] / values[1]) * 100).toFixed(1)}%{" "}
+				{unit === "ms" ? "less time" : "smaller"}
+			</strong>
+			{values.map((v, i) => (
+				<div className="reading" key={series[i]}>
+					<span>{series[i]}</span>
+					<strong>
+						{v} {unit}
+					</strong>
+					<div>
+						<i style={{ width: `${(100 * v) / largest}%` }} />
+					</div>
+				</div>
+			))}
+			<p>{note}</p>
+		</div>
+	);
+}
+
+function Compare({ data }: { data: Comparison }) {
+	const { series, source, readings } = data;
+	return (
+		<div className="inset">
+			<div className="inset-heading">
+				<h3>{data.heading}</h3>
 				{source && (
 					<a href={source}>
-						Test details <PiArrowUpRightBold aria-hidden />
+						CLI source <PiArrowUpRightBold aria-hidden />
 					</a>
 				)}
 			</div>
-			<div className="metrics">
-				{data.readings.map(({ label }, i) => (
-					<button
-						aria-pressed={index === i}
-						key={label}
-						onClick={() => setIndex(i)}
-						type="button"
-					>
-						{label}
-					</button>
+			{readings.length > 1 && (
+				<div className="metrics">
+					{readings.map(({ label }, i) => (
+						<button aria-pressed={i === 0} key={label} type="button">
+							{label}
+						</button>
+					))}
+				</div>
+			)}
+			<div aria-live="polite">
+				{readings.map(({ label }, i) => (
+					<Result data={data} index={i} key={label} />
 				))}
 			</div>
-			<div aria-live="polite" className="result">
-				<h4>{title}</h4>
-				{reading.series ? (
-					<strong className="distribution">
-						{values[0]} {unit} median
-					</strong>
-				) : (
-					<strong className="difference">
-						{((1 - values[0] / values[1]) * 100).toFixed(1)}%{" "}
-						{unit === "ms" ? "less time" : "smaller"}
-					</strong>
-				)}
-				{values.map((v, i) => (
-					<div className="reading" key={series[i]}>
-						<span>{series[i]}</span>
-						<strong>
-							{v.toLocaleString("en-US")} {unit}
-						</strong>
-						<div>
-							<i style={{ width: `${(100 * v) / largest}%` }} />
-						</div>
-					</div>
-				))}
-				{note && <p>{note}</p>}
-			</div>
+			{readings.some((reading) => reading.commands) && (
+				<details hidden={!readings[0].commands}>
+					<summary>Commands and setup</summary>
+					{readings.map(
+						({ commands, setup, label }, index) =>
+							commands && (
+								<section data-reading={index} hidden={index !== 0} key={label}>
+									<p>{setup}</p>
+									{commands.map((command, i) => (
+										<div key={command}>
+											{series[i]}
+											<code>{command}</code>
+										</div>
+									))}
+								</section>
+							)
+					)}
+				</details>
+			)}
 			<p className="method">{data.method}</p>
+		</div>
+	);
+}
+
+const towns = [
+	["West Wells", 284, 758],
+	["Quarry", 395, 230],
+	["Salt Market", 640, 512],
+	["Kilns", 885, 794],
+	["East Gate", 996, 266],
+] as const;
+
+function RedSalt() {
+	return (
+		<div className="inset">
+			<div className="inset-heading">
+				<h3>Red Salt</h3>
+				<a href="https://github.com/izadoesdev/Holdfast/blob/v1.4.0/MANUAL.md#breakthrough">
+					Field manual <PiArrowUpRightBold aria-hidden />
+				</a>
+			</div>
+			<div className="red-salt">
+				<img
+					alt="Roads connecting the five towns on Red Salt"
+					height={288}
+					loading="lazy"
+					src="./public/screens/red-salt.webp"
+					width={360}
+				/>
+				{towns.map(([name, x, y]) => (
+					<span
+						key={name}
+						style={{
+							left: `${(100 * x) / 1280}%`,
+							top: `${(100 * y) / 1024}%`,
+						}}
+					>
+						{name}
+					</span>
+				))}
+			</div>
+			<p>
+				In Breakthrough, hold a block in Quarry, Salt Market or Kilns while two
+				squads reach East Gate on foot.
+			</p>
+		</div>
+	);
+}
+
+function Shipyard() {
+	return (
+		<div className="inset">
+			<h3>Capacity before upgrades</h3>
+			<div className="harbour" />
+			<dl>
+				<div>
+					<dt>Rowboat</dt>
+					<dd>4 fish</dd>
+				</div>
+				<div>
+					<dt>Trawler</dt>
+					<dd>18 fish</dd>
+				</div>
+				<div>
+					<dt>Ocean Liner</dt>
+					<dd>64 fish</dd>
+				</div>
+			</dl>
 		</div>
 	);
 }
@@ -119,7 +187,34 @@ function Cover({ id }: { id: string }) {
 	return (
 		<span aria-hidden className={`cover ${id}`}>
 			{id === "databuddy" && (
-				<img alt="" height={98} src="./public/databuddy.png" width={98} />
+				<>
+					<img
+						alt=""
+						className="cover-art"
+						height={187}
+						loading="lazy"
+						sizes="(max-width: 600px) 130px, 280px"
+						src="./public/valley.webp"
+						width={280}
+					/>
+					<img
+						alt=""
+						height={98}
+						loading="lazy"
+						src="./public/databuddy.png"
+						width={98}
+					/>
+				</>
+			)}
+			{(id === "bobber" || id === "holdfast") && (
+				// biome-ignore lint/nursery/useImageSize: Folio infers the height from the screenshot.
+				<img
+					alt=""
+					className="cover-art"
+					loading="lazy"
+					src={`./public/screens/${id}.webp`}
+					width={512}
+				/>
 			)}
 			{id === "raster" && (
 				<span className="monitor">
@@ -128,15 +223,16 @@ function Cover({ id }: { id: string }) {
 					</span>
 					<svg viewBox="0 0 200 68">
 						<title>CPU sample</title>
-						{samples.map((value, i) => (
-							<path
-								d={`M${i * 5 + 2} 68v-${value * 1.42}`}
-								key={`${i}-${value}`}
-								stroke="currentColor"
-								strokeDasharray="3.8 1.2"
-								strokeWidth="4"
-							/>
-						))}
+						<path
+							d={samples
+								.map(
+									(value, i) => `M${i * 5 + 2} 68v-${(value * 1.42).toFixed(3)}`
+								)
+								.join("")}
+							stroke="currentColor"
+							strokeDasharray="3.8 1.2"
+							strokeWidth="4"
+						/>
 					</svg>
 				</span>
 			)}
@@ -157,7 +253,6 @@ function Cover({ id }: { id: string }) {
 }
 
 function ProjectEntry({ project }: { project: Project }) {
-	const dialog = useRef<HTMLDialogElement>(null);
 	const screenshot = `/screens/${project.id}.webp`;
 	const {
 		id,
@@ -171,14 +266,15 @@ function ProjectEntry({ project }: { project: Project }) {
 		links,
 		screen,
 		facts,
-		benchmark,
+		comparison,
 	} = project;
 	return (
 		<li>
 			<button
 				aria-haspopup="dialog"
 				className="entry"
-				onClick={() => dialog.current?.showModal()}
+				command="show-modal"
+				commandfor={`dialog-${id}`}
 				type="button"
 			>
 				<Cover id={id} />
@@ -189,7 +285,7 @@ function ProjectEntry({ project }: { project: Project }) {
 				</span>
 				<PiCaretRightBold aria-hidden />
 			</button>
-			<dialog aria-labelledby={id} closedby="any" ref={dialog}>
+			<dialog aria-labelledby={id} closedby="any" id={`dialog-${id}`}>
 				<div className="titlebar">
 					<div>
 						<h2 id={id}>{title}</h2>
@@ -244,7 +340,15 @@ function ProjectEntry({ project }: { project: Project }) {
 						<p className="tip">{tip}</p>
 					</div>
 					<div className="data">
-						<Benchmark data={benchmark} />
+						{comparison && <Compare data={comparison} />}
+						{id === "holdfast" && <RedSalt />}
+						{id === "bobber" && <Shipyard />}
+						{id === "databuddy" && (
+							<div className="traffic">
+								<h3>Databuddy’s website traffic</h3>
+								<p>Dec 12–18, 2026 vs. the previous week</p>
+							</div>
+						)}
 						<dl>
 							{facts.map(([label, value]) => (
 								<div key={label}>
@@ -271,96 +375,16 @@ export const tabs = [
 	{ name: "Map", href: "/map", icon: PiGlobeHemisphereEastFill },
 ];
 
-const trailingSlash = /\/$/;
-
 function Library({ initialPath }: { initialPath: string }) {
-	const [path, setPath] = useState(initialPath);
-	const [WorldMap, setMap] = useState<typeof import("./world-map").default>();
-	const [failed, setFailed] = useState(false);
-	useEffect(() => {
-		function sync() {
-			const url = new URL(window.location.href);
-			if (url.pathname === "/" && url.searchParams.get("tab") === "map") {
-				url.searchParams.delete("tab");
-				url.pathname = "/map";
-				history.replaceState(null, "", url);
-			}
-			setPath(url.pathname.replace(trailingSlash, "") || "/");
-		}
-		sync();
-		window.addEventListener("popstate", sync);
-		return () => window.removeEventListener("popstate", sync);
-	}, []);
-	useEffect(() => {
-		if (path !== "/map" || WorldMap) {
-			return;
-		}
-		import("./world-map")
-			.then((module) => setMap(() => module.default))
-			.catch(() => setFailed(true));
-	}, [path, WorldMap]);
-	const [list, setList] = useState(false);
-	const deck = useRef<HTMLDivElement>(null);
-	const index = tabs.findIndex((tab) => tab.href === path);
-	useLayoutEffect(() => {
-		const container = deck.current;
-		if (!container) {
-			return;
-		}
-		// Follow the visible panel's natural height, even after a viewport resize.
-		let previous = container.offsetHeight;
-		const observer = new ResizeObserver((entries) => {
-			const active = entries.find((entry) => entry.contentRect.height > 0);
-			if (!active) {
-				return;
-			}
-			const next = active.contentRect.height;
-			const height = container.getBoundingClientRect().height;
-			const running = container.getAnimations();
-			if (
-				Math.abs(previous - next) > 1 &&
-				!window.matchMedia("(prefers-reduced-motion: reduce)").matches
-			) {
-				const from = running.length ? height : previous;
-				for (const animation of running) {
-					animation.cancel();
-				}
-				container.animate([{ height: `${from}px` }, { height: `${next}px` }], {
-					duration: 220,
-					easing: "cubic-bezier(.2,.8,.3,1)",
-				});
-			}
-			previous = next;
-		});
-		for (const panel of container.children) {
-			observer.observe(panel);
-		}
-		return () => observer.disconnect();
-	}, []);
+	const index = tabs.findIndex((tab) => tab.href === initialPath);
 	return (
 		<section id="work">
 			<nav aria-label="Portfolio">
 				{tabs.map(({ name, href, icon: Icon }) => (
 					<a
-						aria-current={href === path ? "page" : undefined}
+						aria-current={href === initialPath ? "page" : undefined}
 						href={href}
 						key={name}
-						onClick={(event) => {
-							if (
-								event.metaKey ||
-								event.ctrlKey ||
-								event.altKey ||
-								event.shiftKey ||
-								event.button !== 0
-							) {
-								return;
-							}
-							event.preventDefault();
-							if (href !== path) {
-								window.history.pushState(null, "", href);
-								setPath(href);
-							}
-						}}
 					>
 						<Icon aria-hidden />
 						{name}
@@ -374,8 +398,7 @@ function Library({ initialPath }: { initialPath: string }) {
 			<div className="views" inert={index === 2}>
 				<button
 					aria-label="Grid view"
-					aria-pressed={!list}
-					onClick={() => setList(false)}
+					aria-pressed={true}
 					title="Grid view"
 					type="button"
 				>
@@ -383,18 +406,17 @@ function Library({ initialPath }: { initialPath: string }) {
 				</button>
 				<button
 					aria-label="List view"
-					aria-pressed={list}
-					onClick={() => setList(true)}
+					aria-pressed={false}
 					title="List view"
 					type="button"
 				>
 					<PiListBold aria-hidden />
 				</button>
 			</div>
-			<div className="deck" ref={deck}>
+			<div className="deck">
 				{[apps, games].map((entries, i) => (
 					<div className="panel" inert={i !== index} key={tabs[i].href}>
-						<ul className={list ? "list" : tabs[i].grid}>
+						<ul className={tabs[i].grid}>
 							{entries.map((project) => (
 								<ProjectEntry key={project.id} project={project} />
 							))}
@@ -402,30 +424,25 @@ function Library({ initialPath }: { initialPath: string }) {
 					</div>
 				))}
 				<div className="panel" inert={index !== 2}>
-					{WorldMap ? (
-						<WorldMap active={index === 2} />
-					) : (
-						<div className="atlas">
-							<div className="sky">
-								<output>
-									{failed ? (
-										<a href="/map">Couldn’t load the map. Try again</a>
-									) : (
-										"Loading globe…"
-									)}
-								</output>
-							</div>
-							<div aria-hidden="true" className="places">
-								<div className="categories" />
-								<ul />
-								<div className="map-help">&nbsp;</div>
-							</div>
+					<div className="atlas">
+						<div className="sky">
+							<output>
+								<span>Loading globe…</span>
+								<a hidden href="/map">
+									Couldn’t load the map. Try again
+								</a>
+							</output>
 						</div>
-					)}
+						<div aria-hidden="true" className="places">
+							<div className="categories" />
+							<ul />
+							<div className="map-help">&nbsp;</div>
+						</div>
+					</div>
 				</div>
 			</div>
 		</section>
 	);
 }
 
-export default island(import.meta, Library);
+export default enhance(import.meta, Library, "./library.client.ts");

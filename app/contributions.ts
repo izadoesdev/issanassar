@@ -58,3 +58,9 @@ export async function getContributions() {
 	}
 	return snapshot;
 }
+
+// A fresh window stays valid until the next UTC day. Retry offline data sooner.
+export function calendarTTL(start: number, now = Date.now()) {
+	const end = start + windowDays * day;
+	return end < now - (now % day) ? 300 : Math.ceil((end + day - now) / 1000);
+}

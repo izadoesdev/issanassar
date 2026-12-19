@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseCalendar } from "./contributions";
+import { calendarTTL, parseCalendar } from "./contributions";
 
 const today = Date.UTC(2026, 0, 3);
 const days = Array.from({ length: 91 }, (_, i) => {
@@ -21,4 +21,12 @@ test("orders completed days across the year boundary, including days without con
 test("rejects a missing day or an unexpected response instead of treating it as inactivity", () => {
 	assert.equal(parseCalendar(days.slice(2).join(""), today), null);
 	assert.equal(parseCalendar("<html>Rate limited</html>", today), null);
+});
+
+test("a fresh calendar expires at UTC midnight and old data gets a short retry", () => {
+	const calendar = parseCalendar(days.join(""), today);
+	assert.ok(calendar);
+	assert.equal(calendarTTL(calendar.start, today + 1000), 86_399);
+	assert.equal(calendarTTL(calendar.start, today + 86_399_999), 1);
+	assert.equal(calendarTTL(calendar.start, today + 86_400_000), 300);
 });
