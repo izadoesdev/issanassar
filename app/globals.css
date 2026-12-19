@@ -1262,9 +1262,7 @@ dl div:last-child {
 		right: 8px;
 	}
 	.places ul {
-		/* Reserve the three visible rows while the globe loads. */
-		min-height: 132px;
-		max-height: 190px;
+		height: clamp(220px, 45cqw, 244px);
 	}
 	.places li button {
 		min-height: 44px;
