@@ -1,10 +1,11 @@
 import { Transpiler } from "bun";
-import type { Site } from "halftonejs";
+import { Image, type Site } from "halftonejs";
+import { cacheJSON } from "halftonejs/build";
 import { FaGithub, FaLinkedin, FaXTwitter } from "react-icons/fa6";
 import { FiMail } from "react-icons/fi";
 import Activity from "./app/components/activity";
 import Library, { projectPages, tabs } from "./app/components/library";
-import { getContributions } from "./app/contributions";
+import { currentCalendar, getContributions } from "./app/contributions";
 
 const databuddyUrl = "https://www.databuddy.cc";
 const timeline = [
@@ -35,7 +36,12 @@ const description =
 	"Palestinian developer, founder of Databuddy (YC F26), and maker of Mac apps and games.";
 const url = "https://www.izadoesdev.com/";
 const image = new URL("og-image", url).href;
-const contributions = await getContributions();
+const contributions = await cacheJSON(
+	import.meta.dir,
+	"github-izadoesdev",
+	getContributions,
+	currentCalendar
+);
 
 // A CDN edge can briefly serve new HTML before its assets. Retry only the failed resource, once.
 const retryAssets = new Transpiler({
@@ -53,14 +59,14 @@ addEventListener("error", ({target: e}) => {
  }
  setTimeout(() => {
   if (e.href) e.href += "?retry";
-  else import(url + "?retry").catch(console.error);
+  else import(url).catch(console.error);
  }, 500);
 }, true);`);
 
 export default {
 	description,
 	origin: url,
-	maxClientBytes: 8192 - Buffer.byteLength(retryAssets),
+	maxClientBytes: 8192,
 	style: "app/globals.css",
 	head: (
 		<>
@@ -91,13 +97,15 @@ export default {
 			<>
 				<main>
 					<header id="about">
-						<img
+						<Image
 							alt=""
 							className="portrait"
-							fetchpriority="high"
 							height={76}
+							priority
+							sizes="(max-width: 600px) 54px, 76px"
 							src="./app/android-chrome-192x192.png"
 							width={76}
+							widths={[54, 108]}
 						/>
 						<div>
 							<h1>Issa Nassar</h1>

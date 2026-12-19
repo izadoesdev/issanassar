@@ -1,4 +1,4 @@
-import { enhance } from "halftonejs";
+import { enhance, Image } from "halftonejs";
 import {
 	PiArrowsOutSimple,
 	PiArrowUpRightBold,
@@ -181,10 +181,9 @@ function RedSalt() {
 				</a>
 			</div>
 			<div className="red-salt">
-				<img
+				<Image
 					alt="Roads connecting the five towns on Red Salt"
 					height={288}
-					loading="lazy"
 					src="./public/screens/red-salt.webp"
 					width={360}
 				/>
@@ -244,48 +243,43 @@ function Cover({ id }: { id: string }) {
 		<span aria-hidden className={`cover ${id}`}>
 			{id === "databuddy" && (
 				<>
-					<img
+					<Image
 						alt=""
 						className="cover-art"
-						data-widths="67 134 200 472"
 						height={187}
-						loading="lazy"
 						sizes="auto, (max-width: 600px) 130px, 236px"
 						src="./public/valley.webp"
 						width={280}
+						widths={[67, 134, 200, 472]}
 					/>
-					<img
+					<Image
 						alt=""
-						data-widths="32 48 80 160"
 						height={98}
-						loading="lazy"
 						sizes="auto, 98px"
 						src="./public/databuddy.png"
 						width={98}
+						widths={[32, 48, 80, 160]}
 					/>
 				</>
 			)}
 			{(id === "bobber" || id === "holdfast") && (
-				// biome-ignore lint/nursery/useImageSize: Halftone infers the height from the screenshot.
-				<img
+				<Image
 					alt=""
 					className="cover-art"
-					data-widths="67 134 201 280 552 1104"
-					loading="lazy"
 					sizes="auto, (max-width: 600px) calc(100vw - 48px), 364px"
 					src={`./public/screens/${id}.webp`}
 					width={364}
+					widths={[67, 134, 201, 280, 552, 1104]}
 				/>
 			)}
 			{id === "strata" && (
-				<img
+				<Image
 					alt=""
-					data-widths="32 64 128 284"
 					height={196}
-					loading="lazy"
 					sizes="auto, 196px"
 					src="./public/strata.webp"
 					width={196}
+					widths={[32, 64, 128, 284]}
 				/>
 			)}
 			{id === "halftone" && (
@@ -396,12 +390,11 @@ function ProjectDetails({ id }: { id: string }) {
 						rel="noreferrer"
 						target="_blank"
 					>
-						{/* biome-ignore lint/nursery/useImageSize: Halftone calculates height and srcset at build time. */}
-						<img
+						<Image
 							alt={screen}
-							loading="lazy"
 							src={`./public${screenshot}`}
 							width={512}
+							widths={[368, 736]}
 						/>
 						<PiArrowsOutSimple aria-hidden />
 					</a>

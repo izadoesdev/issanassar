@@ -42,10 +42,20 @@ const host = globalThis as typeof globalThis & {
 	izadoesdevCalendar?: typeof snapshot;
 };
 
+export function currentCalendar(
+	calendar: typeof snapshot,
+	today = new Date().setUTCHours(0, 0, 0, 0)
+) {
+	return (
+		calendar.start + windowDays * day === today &&
+		calendar.counts.length === windowDays
+	);
+}
+
 export async function getContributions() {
 	const today = new Date().setUTCHours(0, 0, 0, 0);
 	const saved = host.izadoesdevCalendar;
-	if (saved && saved.start + windowDays * day === today) {
+	if (saved && currentCalendar(saved, today)) {
 		return saved;
 	}
 	try {

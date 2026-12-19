@@ -37,6 +37,7 @@ test("direct visits select the right tab and serve every local image and script"
 		const links: string[] = [];
 		let articles = 0;
 		let gamesWithThumbnails = 0;
+		let modernImages = 0;
 		const page = files.get(href === "/" ? "/index.html" : `${href}/index.html`);
 		expect(page).toBeDefined();
 		const current: string[] = [];
@@ -80,6 +81,16 @@ test("direct visits select the right tab and serve every local image and script"
 					gamesWithThumbnails++;
 				},
 			})
+			.on('picture source[type="image/avif"]', {
+				element(source) {
+					modernImages++;
+					for (const item of source.getAttribute("srcset")?.split(",") ?? []) {
+						const [url] = item.split(" ");
+						expect(url).toEndWith(".avif");
+						assets.push(url);
+					}
+				},
+			})
 			.on("img", {
 				element(img) {
 					expect(Number(img.getAttribute("width"))).toBeGreaterThan(0);
@@ -104,6 +115,9 @@ test("direct visits select the right tab and serve every local image and script"
 		expect(links).toEqual(project ? [] : [...projects.keys()]);
 		expect(previews).toBe(href === "/map" ? 1 : 0);
 		expect(assets).not.toContain("/countries.geojson");
+		if (!project || project.id === "b-side") {
+			expect(modernImages).toBeGreaterThan(0);
+		}
 		expect(gamesWithThumbnails).toBe(project ? 0 : games.length);
 		if (project) {
 			expect(assets).toContain(`/screens/${project.id}.webp`);

@@ -99,6 +99,9 @@ header {
 	align-items: center;
 	gap: 22px;
 }
+picture {
+	display: contents;
+}
 .portrait {
 	border-radius: 18px;
 }
@@ -715,13 +718,15 @@ ul {
 .games .cover {
 	aspect-ratio: 1.8;
 }
-.cover > :not(.cover-art) {
+.cover > :not(.cover-art, picture),
+.cover picture img:not(.cover-art) {
 	transition:
 		scale 0.3s,
 		rotate 0.3s;
 }
 @media (prefers-reduced-motion: no-preference) {
-	.entry:is(:hover, :focus-visible) .cover > :not(.cover-art) {
+	.entry:is(:hover, :focus-visible) .cover > :not(.cover-art, picture),
+	.entry:is(:hover, :focus-visible) .cover picture img:not(.cover-art) {
 		scale: 1.055;
 	}
 	.entry:is(:hover, :focus-visible) .cassette {
@@ -1292,7 +1297,8 @@ dl div:last-child {
 	}
 }
 @media (prefers-reduced-motion: reduce) {
-	.cover > :not(.cover-art) {
+	.cover > :not(.cover-art, picture),
+	.cover picture img:not(.cover-art) {
 		transition: none;
 	}
 }
