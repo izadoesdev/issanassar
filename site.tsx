@@ -10,7 +10,7 @@ const timeline = [
 	{
 		name: "Confinity",
 		href: "https://www.confinity.com/",
-		logo: "confinity.svg",
+		logo: "confinity.jpg",
 		date: "Oct 2024",
 		role: "Intern to tech lead",
 	},
@@ -20,13 +20,6 @@ const timeline = [
 		logo: "databuddy.png",
 		date: "Nov 2024",
 		role: "Founder",
-	},
-	{
-		name: "Inth",
-		href: "https://inth.com/",
-		logo: "inth.png",
-		date: "Jan 2026",
-		role: "Privacy tooling",
 	},
 	{
 		name: "Y Combinator",

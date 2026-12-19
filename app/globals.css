@@ -113,10 +113,12 @@ header a {
 	list-style: none;
 	margin: 0;
 	padding: 0;
-	display: grid;
-	grid-template-columns: repeat(3, 1fr) minmax(128px, auto);
+	display: flex;
 	font-size: 13px;
 	color: var(--secondary);
+}
+.timeline li:not(:last-child) {
+	flex: 1;
 }
 .timeline a {
 	display: grid;
@@ -154,7 +156,7 @@ header a {
 }
 @media (max-width: 640px) {
 	.timeline {
-		grid-template-columns: 1fr;
+		flex-direction: column;
 		gap: 16px;
 	}
 	.timeline a {
