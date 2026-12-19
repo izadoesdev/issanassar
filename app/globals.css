@@ -119,7 +119,7 @@ header a {
 .timeline li:not(:last-child) {
 	flex: 1;
 }
-.timeline a {
+.milestone {
 	display: grid;
 	grid-template-columns: 36px auto 1fr;
 	align-items: center;
@@ -133,7 +133,7 @@ header a {
 	color: var(--muted);
 	font-variant-numeric: tabular-nums;
 }
-.timeline li:not(:last-child) a::after {
+.timeline li:not(:last-child) .milestone::after {
 	content: "";
 	grid-area: 1 / 3;
 	margin-right: 12px;
@@ -158,7 +158,7 @@ header a {
 		flex-direction: column;
 		gap: 16px;
 	}
-	.timeline a {
+	.milestone {
 		position: relative;
 		grid-template-columns: 36px 1fr auto;
 		column-gap: 13px;
@@ -175,7 +175,7 @@ header a {
 		grid-column: 2;
 		margin: 0;
 	}
-	.timeline li:not(:last-child) a::after {
+	.timeline li:not(:last-child) .milestone::after {
 		position: absolute;
 		grid-area: auto;
 		top: 100%;
