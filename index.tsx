@@ -5,28 +5,41 @@ export interface Page {
   path: string;
   title: string;
   description?: string;
+  head?: ComponentChildren;
+  /** Static HTML, also the fallback for a route with live content. */
   body: ComponentChildren;
+  /** Private, per-request server rendering on Bun. */
+  render?: (request: Request) => ComponentChildren | Promise<ComponentChildren>;
 }
 
 export interface Site {
   pages: Page[];
   lang?: string;
   description?: string;
+  /** Absolute public origin for canonical links and sitemap.xml. */
+  origin?: string;
   style?: string;
+  /** Fail the build when a page exceeds this many minified JS bytes before compression. */
+  maxClientBytes?: number;
   head?: ComponentChildren;
   layout?: ComponentType<{ path: string; children: ComponentChildren }>;
 }
 
-/** @internal One registry per rendered document. */
-export const Islands = createContext<Map<string, number> | null>(null);
+type Hydration = "load" | "visible" | "idle";
+export type Mode = Hydration | "enhance";
 
-/** Wrap a default export to hydrate just this component in the browser. */
-export function island<P extends object>(meta: ImportMeta, Component: ComponentType<P>): ComponentType<P> {
-  if (process.browser) return Component;
+/** @internal One registry per document, including concurrent server renders. */
+export const Islands = createContext<((path: string, mode: Mode) => number) | null>(null);
+
+function interactive<P extends object>(
+  Component: ComponentType<P>,
+  path: string,
+  mode: Mode,
+): ComponentType<P> {
   return function Island(props: P) {
-    const modules = useContext(Islands);
-    if (!modules) throw new Error("An island must be rendered inside a page, outside other islands");
-    const id = modules.getOrInsert(meta.path, modules.size);
+    const register = useContext(Islands);
+    if (!register) throw new Error("An island must be rendered inside a page, outside other islands");
+    const id = register(path, mode);
     const data = JSON.stringify(props, (key, value) => {
       if (
         value === null ||
@@ -40,7 +53,7 @@ export function island<P extends object>(meta: ImportMeta, Component: ComponentT
       ) {
         return value;
       }
-      throw new TypeError(`${meta.file}: island prop "${key}" must be JSON data`);
+      throw new TypeError(`${path}: island prop "${key}" must be JSON data`);
     });
     return (
       <div data-island={id} data-props={data}>
@@ -50,4 +63,18 @@ export function island<P extends object>(meta: ImportMeta, Component: ComponentT
       </div>
     );
   };
+}
+
+/** Wrap a default export to hydrate just this component in the browser. */
+export function island<P extends object>(
+  meta: ImportMeta,
+  Component: ComponentType<P>,
+  when: Hydration = "load",
+) {
+  return process.browser ? Component : interactive(Component, meta.path, when);
+}
+
+/** Render with Preact, then attach a default-exported (element, props) function without shipping Preact. */
+export function enhance<P extends object>(meta: ImportMeta, Component: ComponentType<P>, client: string) {
+  return interactive(Component, Bun.resolveSync(client, meta.dir), "enhance");
 }
