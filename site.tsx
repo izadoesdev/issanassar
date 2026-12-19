@@ -9,7 +9,6 @@ const databuddyUrl = "https://www.databuddy.cc";
 const timeline = [
 	{
 		name: "Confinity",
-		href: "https://www.confinity.com/",
 		logo: "confinity.jpg",
 		date: "Oct 2024",
 		role: "Intern to tech lead",
@@ -85,16 +84,19 @@ export default {
 				</header>
 
 				<ol aria-label="Work history" className="timeline">
-					{timeline.map(({ name, href, logo, date, role }) => (
-						<li key={name}>
-							<a href={href}>
-								<img alt="" height={36} src={`/${logo}`} width={36} />
-								<span className="date">{date}</span>
-								<strong>{name}</strong>
-								<span>{role}</span>
-							</a>
-						</li>
-					))}
+					{timeline.map(({ name, href, logo, date, role }) => {
+						const Entry = href ? "a" : "div";
+						return (
+							<li key={name}>
+								<Entry className="milestone" href={href}>
+									<img alt="" height={36} src={`/${logo}`} width={36} />
+									<span className="date">{date}</span>
+									<strong>{name}</strong>
+									<span>{role}</span>
+								</Entry>
+							</li>
+						);
+					})}
 				</ol>
 
 				<Activity initial={contributions} />
