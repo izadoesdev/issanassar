@@ -32,21 +32,20 @@ function Install({ command }: { command: string }) {
 }
 
 function Result({ data, index }: { data: Comparison; index: number }) {
-	const { values, note, title } = data.readings[index];
+	const { values, note, title, difference } = data.readings[index];
 	const { series, unit } = data;
 	const largest = Math.max(...values);
 	return (
 		<div className="result" hidden={index !== 0}>
 			<h4>{title}</h4>
 			<strong className="difference">
-				{((1 - values[0] / values[1]) * 100).toFixed(1)}%{" "}
-				{unit === "ms" ? "less time" : "smaller"}
+				{((1 - values[0] / values[1]) * 100).toFixed(1)}% {difference}
 			</strong>
 			{values.map((v, i) => (
 				<div className="reading" key={series[i]}>
 					<span>{series[i]}</span>
 					<strong>
-						{v} {unit}
+						{v.toLocaleString("en-US")} {unit}
 					</strong>
 					<div>
 						<i style={{ width: `${(100 * v) / largest}%` }} />
@@ -103,7 +102,7 @@ function Compare({ data }: { data: Comparison }) {
 					)}
 				</details>
 			)}
-			<p className="method">{data.method}</p>
+			{data.method && <p className="method">{data.method}</p>}
 		</div>
 	);
 }

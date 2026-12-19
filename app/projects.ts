@@ -6,11 +6,12 @@ export type Comparison = {
 		label: string;
 		title: string;
 		values: [number, number];
+		difference: "less time" | "less memory" | "smaller";
 		note?: string;
 		commands?: [string, string];
 		setup?: string;
 	}[];
-	method: string;
+	method?: string;
 	source?: string;
 };
 
@@ -85,6 +86,7 @@ export const apps: Project[] = [
 					label: "Memory",
 					title: "Find the 3 processes using the most memory",
 					values: [32.28, 556.11],
+					difference: "less time",
 					note: "Raster and macOS top returned the same three processes in the same order in all 12 pairs.",
 					commands: [
 						"raster top --fresh --fields pid,memory_bytes --limit 3",
@@ -97,6 +99,7 @@ export const apps: Project[] = [
 					label: "Project",
 					title: "Count processes in a Git project",
 					values: [15.03, 158.85],
+					difference: "less time",
 					note: "Raster and macOS lsof with awk both counted 21 processes in this site’s checkout in all 21 pairs.",
 					commands: [
 						'raster top --by project --name "$repo" --sort memory --fields processes',
@@ -128,12 +131,20 @@ export const apps: Project[] = [
 			unit: "MB",
 			readings: [
 				{
+					label: "Memory",
+					title: "Memory with playback paused",
+					values: [182.54, 1052.36],
+					difference: "less memory",
+					note: "Both apps had the same track paused. Median of 61 readings over one minute on the same M4 Max, including all helpers.",
+				},
+				{
 					label: "Disk space",
 					title: "Installed app size",
 					values: [42.77, 458.15],
+					difference: "smaller",
+					note: "Measured on the same Mac, excluding caches and user data.",
 				},
 			],
-			method: "Measured on the same Mac, excluding caches and user data.",
 		},
 	},
 ];
