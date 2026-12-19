@@ -5,16 +5,13 @@
   "installCommand": "bun install --frozen-lockfile",
   "buildCommand": "bun run build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/og-image", "destination": "/og-image.png" }],
-  "headers": [
+  "routes": [
+    { "src": "^/og-image/?$", "dest": "/og-image.png" },
+    { "handle": "hit" },
     {
-      "source": "/_halftone/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
-        }
-      ]
+      "src": "^/_halftone/.*$",
+      "headers": { "Cache-Control": "public, max-age=31536000, immutable" },
+      "continue": true
     }
   ]
 }
