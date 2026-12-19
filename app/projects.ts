@@ -67,6 +67,8 @@ const dataSource = {
 	href: "https://github.com/izadoesdev/issanassar/blob/main/benchmarks/native.json",
 };
 
+const rasterVersion = measurements.raster.version;
+const rasterDownload = "1.96 MB";
 const halftoneRevision = dependencies.halftonejs.split("#")[1];
 
 export const apps: Project[] = [
@@ -97,23 +99,23 @@ export const apps: Project[] = [
 		id: "raster",
 		title: "Raster",
 		subtitle: "Native Mac resource monitor",
-		info: "1.95 MB",
-		platform: "macOS 12+ · Apple silicon · 0.3.0",
+		info: rasterDownload,
+		platform: `macOS 12+ · Apple silicon · ${rasterVersion}`,
 		description:
 			"See CPU, memory, disk and network usage by application on macOS, or connect to Linux and Windows machines over SSH.",
-		tip: "Click a spike to see which apps drove it, or use the bundled CLI to check a project from your terminal.",
+		tip: "Right-click a live Mac process to suspend, resume, terminate or kill it. Expand an app to control a single helper.",
 		screen: "Raster showing CPU, memory, disk and network activity by app",
 		install: "brew install --cask izadoesdev/tap/raster",
 		links: [
 			{
 				label: "Download for Mac",
-				href: "https://github.com/izadoesdev/homebrew-tap/releases/download/raster-v0.3.0/Raster-0.3.0-arm64.tar.xz",
+				href: `https://github.com/izadoesdev/raster/releases/download/v${rasterVersion}/Raster-${rasterVersion}-arm64.tar.xz`,
 			},
 			{ label: "Source", href: "https://github.com/izadoesdev/raster" },
 		],
 		facts: [
-			["Download", "1.95 MB"],
-			["App bundle", "5.14 MB"],
+			["Download", rasterDownload],
+			["App bundle", "5.16 MB"],
 			["Includes", "Mac app + CLI"],
 			["Built with", "Rust · GPUI"],
 		],
@@ -127,7 +129,7 @@ export const apps: Project[] = [
 					title: "Find the 3 processes using the most memory",
 					...measured(measurements.raster.memory),
 					difference: "less time",
-					note: "Raster and macOS top returned the same three processes in the same order in all 16 runs.",
+					note: "Raster and macOS top ranked the same three processes in the same order in all 16 runs during a Rust build.",
 					commands: [
 						"raster top --fresh --fields pid,memory_bytes --limit 3",
 						"/usr/bin/top -l 1 -n 3 -o mem -stats pid,mem -F",
@@ -140,20 +142,19 @@ export const apps: Project[] = [
 					title: "Count processes in a Git project",
 					...measured(measurements.raster.project),
 					difference: "less time",
-					note: "Raster and macOS lsof with awk found the same two processes in this site’s checkout in all 16 runs.",
+					note: "Raster and macOS lsof with awk both found the two test processes in all 16 runs.",
 					commands: [
 						'raster top --fresh --by project --name "$repo" --sort memory --fields processes',
 						`/usr/sbin/lsof -nPl -d cwd -Fn | awk -v r="n$repo" '$0 == r || index($0, r "/") == 1 {n++} END {print n+0}'`,
 					],
 					setup:
-						'From a checkout with no nested repositories, run export repo="$PWD" then cd /tmp. Timed each shell command through exit in alternating order.',
+						'Run one sleep process at the Git root and another in src. At the root, run export repo="$PWD" and then cd /tmp before timing the commands.',
 				},
 			],
-			method:
-				"Raster 0.3.0 on an M4 Max, macOS 26.5.1. Median of 16 pairs after two warm-ups, alternating which command ran first.",
+			method: `Raster ${rasterVersion} on an M4 Max, macOS 26.5.1. Median of 16 pairs after two warm-ups, alternating which command ran first.`,
 			source: {
 				label: "CLI guide",
-				href: "https://github.com/izadoesdev/Raster/blob/v0.3.0/CLI.md",
+				href: `https://github.com/izadoesdev/raster/blob/v${rasterVersion}/CLI.md`,
 			},
 		},
 	},
