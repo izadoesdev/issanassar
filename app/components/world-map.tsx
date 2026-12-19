@@ -6,7 +6,7 @@ import {
 	geoOrthographic,
 	geoPath,
 } from "d3-geo";
-import type { MultiPolygon, Polygon } from "geojson";
+import type { Polygon } from "geojson";
 import { render } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import {
@@ -16,8 +16,8 @@ import {
 	PiPlusBold,
 } from "react-icons/pi";
 import { createEarth, type View } from "./earth";
+import { type Boundary, packCountries, unpackCountries } from "./geography";
 
-type Boundary = (Polygon | MultiPolygon) & { code: string; name: string };
 type Country = Boundary & { center: [number, number] };
 
 const regions = new Intl.DisplayNames("en", { type: "region", style: "short" });
@@ -73,7 +73,7 @@ function flag(code: string) {
 	);
 }
 
-function readCountries({ geometries }: { geometries: Boundary[] }): Country[] {
+function readCountries(geometries: Boundary[]): Country[] {
 	if (!(Array.isArray(geometries) && geometries.length)) {
 		throw new Error("Empty map");
 	}
@@ -179,14 +179,16 @@ function previewOutline(countries: Country[]) {
 	return outline;
 }
 
+export const globeAssets: Record<string, string> = {};
 let preview: Country[] = [];
 if (!process.browser) {
 	const { file, write } = await import("bun");
-	preview = readCountries(
-		await file(
-			new URL("../../public/countries.geojson", import.meta.url)
-		).json()
-	);
+	const source = "app/countries.json";
+	const { geometries } = await file(
+		new URL(`../../${source}`, import.meta.url)
+	).json();
+	preview = readCountries(geometries);
+	globeAssets[source] = packCountries(geometries);
 
 	// Regenerate the preview after geography, home view or style changes with bun app/components/world-map.tsx.
 	if (import.meta.main) {
@@ -591,12 +593,7 @@ export async function renderMap(
 	response: Response,
 	signal: AbortSignal
 ) {
-	if (!response.ok) {
-		throw new Error("Map unavailable");
-	}
-	const data = await response.json();
-	signal.throwIfAborted();
-	const countries = readCountries(data);
+	const countries = readCountries(await unpackCountries(response, signal));
 	function update() {
 		render(<WorldMap active={!panel.inert} countries={countries} />, panel);
 	}

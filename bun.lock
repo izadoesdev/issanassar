@@ -6,7 +6,7 @@
       "name": "portfolio",
       "dependencies": {
         "d3-geo": "^3.1.2",
-        "halftonejs": "github:izadoesdev/halftone#e15354063833b1fe5d4c51f3d14b16d29fdadd2f",
+        "halftonejs": "github:izadoesdev/halftone#8901c4cb04e7e950b3d9b7d25deab2ed11579e0a",
         "preact": "^11.3.0",
         "react": "npm:@preact/compat@18.3.2",
         "react-icons": "^5.5.0",
@@ -128,7 +128,7 @@
 
     "exsolve": ["exsolve@1.0.7", "", {}, "sha512-VO5fQUzZtI6C+vx4w/4BWJpg3s/5l+6pRQEHzFRM8WFi4XffSP1Z+4qi7GbjWbvRQEbdIco5mIMq+zX4rPuLrw=="],
 
-    "halftonejs": ["halftonejs@github:izadoesdev/halftone#e153540", { "dependencies": { "preact-render-to-string": "^6.8.4", "sharp": "0.35.6" }, "peerDependencies": { "preact": "^11.3.0" }, "bin": { "halftone": "./src/cli.ts" } }, "izadoesdev-halftone-e153540", "sha512-UUxyyNJooTxMtlVMPuyzdUqPPHBGToHfZTicyMXBGhG9ET0eeI7Dx2oQJUlcSRWfJhH52zdrwVmqHv5x+rwTyQ=="],
+    "halftonejs": ["halftonejs@github:izadoesdev/halftone#8901c4c", { "dependencies": { "preact-render-to-string": "^6.8.4", "sharp": "0.35.6" }, "peerDependencies": { "preact": "^11.3.0" }, "bin": { "halftone": "./src/cli.ts" } }, "izadoesdev-halftone-8901c4c", "sha512-LETkCeAnj++BrVFhd5ockozOVW1LdiSdHT8/8O68YyvzHdMzgWfw5OSb0g3/DWZ3nwSE6iEaDftUHPzKuk1+4A=="],
 
     "internmap": ["internmap@2.0.3", "", {}, "sha512-5Hh7Y1wQbvY5ooGgPbDaL5iYLAPzMTUrjMulskHLH6wnv/A+1q5rgEaiuqEjB+oxGXIVZs1FF+R/KPN3ZSQYYg=="],
 

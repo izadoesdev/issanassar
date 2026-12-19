@@ -1,4 +1,4 @@
-import { choices, one } from "./library.client";
+import { choices, one } from "./controls";
 
 export function changeText(first: number, second: number, label: string) {
 	if (first === second) {

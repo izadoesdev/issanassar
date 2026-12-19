@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { compile } from "halftonejs/build";
 import { changeText } from "./components/details.client";
+import { globeAssets } from "./components/world-map";
 import { apps, games, measured } from "./projects";
 
 test("charts keep each run paired while calculating the median", () => {
@@ -29,6 +30,15 @@ test("charts keep each run paired while calculating the median", () => {
 
 test("direct visits select the right tab and serve every local image and script", async () => {
 	const files = await compile(`${import.meta.dir}/..`);
+	const maps = [...files.keys()].filter(
+		(name) => name.startsWith("/_halftone/") && name.endsWith(".json")
+	);
+	expect(maps).toHaveLength(1);
+	expect(await files.get(maps[0])?.text()).toBe(
+		globeAssets["app/countries.json"]
+	);
+	expect(files.has("/countries.geojson")).toBe(false);
+	let shared: string | undefined;
 	const projects = new Map(
 		[...apps, ...games].map((project) => [`/projects/${project.id}`, project])
 	);
@@ -44,6 +54,7 @@ test("direct visits select the right tab and serve every local image and script"
 		const assets: string[] = [];
 		let visiblePlaces = 0;
 		let previews = 0;
+		let trackers = 0;
 		await new HTMLRewriter()
 			.on('nav a[aria-current="page"]', {
 				element(link) {
@@ -53,6 +64,14 @@ test("direct visits select the right tab and serve every local image and script"
 			.on(".panel:not([inert]) .places li button:not([disabled])", {
 				element() {
 					visiblePlaces++;
+				},
+			})
+			.on("script[data-client-id]", {
+				element(el) {
+					trackers++;
+					expect(el.getAttribute("data-track-errors")).toBe("true");
+					expect(el.getAttribute("data-track-web-vitals")).toBe("true");
+					expect(el.hasAttribute("defer")).toBe(true);
 				},
 			})
 			.on("article.project", {
@@ -123,7 +142,16 @@ test("direct visits select the right tab and serve every local image and script"
 			expect(assets).toContain(`/screens/${project.id}.webp`);
 		}
 		expect(visiblePlaces > 0).toBe(href === "/map");
-		expect(assets.some((path) => path.endsWith(".js"))).toBe(true);
+		expect(trackers).toBe(project ? 0 : 1);
+		const styles = assets.filter((path) => path.endsWith(".css"));
+		expect(styles).toHaveLength(project ? 1 : 2);
+		shared ??= styles[0];
+		expect(styles[0]).toBe(shared);
+		const scripts = assets.filter((path) => path.endsWith(".js"));
+		expect(scripts).toHaveLength(1);
+		expect((await files.get(scripts[0])?.text())?.includes(maps[0])).toBe(
+			!project
+		);
 		for (const path of assets) {
 			expect(files.has(path), path).toBe(true);
 		}

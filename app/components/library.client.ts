@@ -1,27 +1,8 @@
+import { onIntent } from "halftonejs/prefetch";
+import countriesURL from "../countries.json" with { type: "file" };
+import { choices, one } from "./controls";
+
 const trailingSlash = /\/$/;
-
-export function one<T extends Element = HTMLElement>(
-	root: ParentNode,
-	selector: string
-) {
-	const el = root.querySelector<T>(selector);
-	if (!el) {
-		throw new Error(`Missing gallery element: ${selector}`);
-	}
-	return el;
-}
-
-export function choices(group: Element, select: (index: number) => void) {
-	const buttons = group.querySelectorAll("button");
-	buttons.forEach((button, index) => {
-		button.onclick = () => {
-			for (const item of buttons) {
-				item.setAttribute("aria-pressed", String(item === button));
-			}
-			select(index);
-		};
-	});
-}
 
 function plainClick(event: MouseEvent) {
 	return !(
@@ -60,7 +41,7 @@ function globe(map: HTMLElement) {
 		try {
 			const [module, response] = await Promise.all([
 				import("./world-map"),
-				fetch("/countries.geojson", { signal: controller.signal }),
+				fetch(String(countriesURL), { signal: controller.signal }),
 			]);
 			update = await module.renderMap(map, response, controller.signal);
 			listeners.abort();
@@ -218,9 +199,9 @@ export default function mount(root: HTMLElement) {
 	const dialog = one<HTMLDialogElement>(root, "dialog");
 	const status = one(dialog, "form");
 	const error = one<HTMLAnchorElement>(status, "a");
-	let pending: AbortController | undefined;
+	let pending: (() => void) | undefined;
 	function cancel() {
-		pending?.abort();
+		pending?.();
 	}
 	root.addEventListener("click", cancel, true);
 	window.addEventListener("popstate", cancel);
@@ -229,47 +210,57 @@ export default function mount(root: HTMLElement) {
 			cancel();
 		}
 	});
-	async function load(entry: HTMLAnchorElement) {
-		const controller = new AbortController();
-		pending = controller;
-		entry.setAttribute("aria-busy", "true");
-		try {
-			const [response, module] = await Promise.all([
-				fetch(entry.href, { signal: controller.signal }),
-				import("./details.client"),
-			]);
-			const project = await module.readProject(response);
-			if (!controller.signal.aborted) {
-				return project;
-			}
-		} catch {
-			if (!controller.signal.aborted) {
-				error.href = entry.href;
-				dialog.removeAttribute("aria-labelledby");
-				dialog.replaceChildren(status);
-				dialog.showModal();
-			}
-		} finally {
-			if (pending === controller) {
-				pending = undefined;
-			}
-			entry.removeAttribute("aria-busy");
-		}
-	}
 	for (const entry of root.querySelectorAll<HTMLAnchorElement>(".entry")) {
-		let details: HTMLElement | undefined;
+		let request: Promise<HTMLElement | null> | undefined;
+		let controller: AbortController;
+		function load() {
+			if (request) {
+				return request;
+			}
+			controller = new AbortController();
+			const { signal } = controller;
+			request = Promise.all([
+				fetch(entry.href, { signal }),
+				import("./details.client"),
+			])
+				.then(([response, module]) => module.readProject(response))
+				.catch(() => {
+					if (!signal.aborted) {
+						request = undefined;
+					}
+					return null;
+				});
+			return request;
+		}
+		onIntent(entry, load);
 		entry.onclick = async (event) => {
 			if (!plainClick(event)) {
 				return;
 			}
 			event.preventDefault();
-			const project = details ?? (await load(entry));
-			if (!project) {
+			entry.setAttribute("aria-busy", "true");
+			const promise = load();
+			const { signal } = controller;
+			pending = () => {
+				controller.abort();
+				entry.removeAttribute("aria-busy");
+				request = undefined;
+				pending = undefined;
+			};
+			const project = await promise;
+			if (signal.aborted) {
 				return;
 			}
-			details = project;
-			dialog.replaceChildren(project);
-			dialog.setAttribute("aria-labelledby", "project-title");
+			pending = undefined;
+			entry.removeAttribute("aria-busy");
+			if (project) {
+				dialog.replaceChildren(project);
+				dialog.setAttribute("aria-labelledby", "project-title");
+			} else {
+				error.href = entry.href;
+				dialog.removeAttribute("aria-labelledby");
+				dialog.replaceChildren(status);
+			}
 			dialog.showModal();
 			dialog.scrollTop = 0;
 		};

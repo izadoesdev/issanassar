@@ -5,6 +5,7 @@ import { FaGithub, FaLinkedin, FaXTwitter } from "react-icons/fa6";
 import { FiMail } from "react-icons/fi";
 import Activity from "./app/components/activity";
 import Library, { projectPages, tabs } from "./app/components/library";
+import { globeAssets } from "./app/components/world-map";
 import { currentCalendar, getContributions } from "./app/contributions";
 
 const databuddyUrl = "https://www.databuddy.cc";
@@ -66,7 +67,9 @@ addEventListener("error", ({target: e}) => {
 export default {
 	description,
 	origin: url,
+	assets: globeAssets,
 	maxClientBytes: 8192,
+	maxTransferBytes: 16_384,
 	style: "app/globals.css",
 	head: (
 		<>
@@ -159,19 +162,19 @@ export default {
 						</a>
 					</footer>
 				</main>
-				{["errors", "vitals", "databuddy"].map((script) => (
-					<script
-						data-client-id="Rq4dPbvZAERml1kx_3PJt"
-						defer
-						key={script}
-						src={`https://databuddy.b-cdn.net/${script}.js`}
-					/>
-				))}
+				<script
+					data-client-id="Rq4dPbvZAERml1kx_3PJt"
+					data-track-errors="true"
+					data-track-web-vitals="true"
+					defer
+					src="https://databuddy.b-cdn.net/databuddy.js"
+				/>
 			</>
 		),
 	pages: [
 		...tabs.map(({ href }) => ({
 			path: href,
+			style: "app/gallery.css",
 			title,
 			body: <Library initialPath={href} />,
 		})),
