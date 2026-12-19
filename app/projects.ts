@@ -1,8 +1,8 @@
 import type { StaticImageData } from "next/image";
+import bSide from "./screens/b-side.webp";
 import bobber from "./screens/bobber.webp";
 import databuddy from "./screens/databuddy.webp";
 import holdfast from "./screens/holdfast.webp";
-import needle from "./screens/needle.webp";
 import raster from "./screens/raster.webp";
 
 export type Comparison = {
@@ -13,15 +13,15 @@ export type Comparison = {
 		label: string;
 		title: string;
 		values: [number, number];
+		difference: "less time" | "less memory" | "smaller";
 		note: string;
-		breakdown?: { series: [string, string]; median: number };
 		details?: {
 			title: string;
 			text: string;
 			commands?: [string, string];
 		};
 	}[];
-	method: string;
+	method?: string;
 	source?: string;
 };
 
@@ -32,7 +32,7 @@ export type Project = {
 	info: string;
 	platform: string;
 	description: string;
-	tip: string;
+	tip?: string;
 	screen: string;
 	screenshot: StaticImageData;
 	links?: { label: string; href: string }[];
@@ -99,6 +99,7 @@ export const apps: Project[] = [
 					label: "Memory",
 					title: "Find the 3 processes using the most memory",
 					values: [32.28, 556.11],
+					difference: "less time",
 					note: "Raster and macOS top returned the same three processes in the same order in all 12 pairs.",
 					details: {
 						title: "Commands and setup",
@@ -113,6 +114,7 @@ export const apps: Project[] = [
 					label: "Project",
 					title: "Count processes in a Git project",
 					values: [15.03, 158.85],
+					difference: "less time",
 					note: "Raster and macOS lsof with awk both counted 21 processes in this site’s checkout in all 21 pairs.",
 					details: {
 						title: "Commands and setup",
@@ -131,50 +133,36 @@ export const apps: Project[] = [
 		},
 	},
 	{
-		id: "needle",
-		screenshot: needle,
+		id: "b-side",
+		screenshot: bSide,
 		title: "B-Side",
-		subtitle: "Spotify player · formerly Needle",
-		info: "42.8 MB",
-		platform: "macOS · Personal build · 0.2.0",
+		subtitle: "Native Spotify player",
+		info: "42.77 MB",
+		platform: "macOS",
 		description:
-			"Formerly called Needle, my native Spotify player for macOS lets you browse playlists, manage your queue and use a mini player.",
-		tip: "Reopen an album to load previously fetched track details locally, with no audio stored in the cache.",
-		screen:
-			"The album library and playback controls in the original Needle build",
-		facts: [
-			["App on disk", "17.53 MB"],
-			["Audio helper on disk", "25.24 MB"],
-			["Built with", "Rust · GPUI"],
-		],
+			"Browse your Spotify playlists, manage your queue and use the mini player on macOS.",
+		screen: "B-Side’s album library and playback controls",
+		facts: [["Built with", "Rust · GPUI"]],
 		comparison: {
-			heading: "Resource usage",
-			series: ["B-Side + helper", "Spotify"],
+			heading: "B-Side vs Spotify",
+			series: ["B-Side", "Spotify"],
 			unit: "MB",
 			readings: [
 				{
 					label: "Memory",
-					title: "Playing music with Spotify closed",
-					values: [167, 64],
-					breakdown: {
-						series: ["B-Side and macOS helpers", "Soloist and crash reporter"],
-						median: 231.2,
-					},
-					note: "Memory ranged from 231.1 to 231.5 MB during one minute of playback. Raster sampled the physical memory footprint of all five processes every second.",
-					details: {
-						title: "Spotify Connect session",
-						text: "In a separate one-minute run, B-Side played the audio using a median of 226.6 MB. Spotify desktop followed the same track as a remote and used a median of 1,227.6 MB including helpers.",
-					},
+					title: "Memory with playback paused",
+					values: [182.54, 1052.36],
+					difference: "less memory",
+					note: "Both apps had the same track paused. Median of 61 readings over one minute on the same M4 Max, including all helpers.",
 				},
 				{
 					label: "Disk space",
 					title: "Installed app size",
 					values: [42.77, 458.15],
-					note: "B-Side includes the Soloist playback helper. Both app sizes exclude caches and user data.",
+					difference: "smaller",
+					note: "Measured on the same Mac, excluding caches and user data.",
 				},
 			],
-			method:
-				"M4 Max · 36 GB · macOS 26.5.1 · B-Side 0.2.0 · Spotify 1.3.14.3042",
 		},
 	},
 ];

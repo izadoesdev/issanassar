@@ -55,10 +55,9 @@ function Install({ command }: { command: string }) {
 
 function Compare({ data }: { data: Comparison }) {
 	const [index, setIndex] = useState(0);
-	const { source, unit, readings } = data;
-	const { values, note, title, details, breakdown } = readings[index];
-	const series = breakdown?.series ?? data.series;
-	const scale = breakdown?.median ?? Math.max(...values);
+	const { series, source, unit, readings } = data;
+	const { values, note, title, details, difference } = readings[index];
+	const scale = Math.max(...values);
 	return (
 		<div className="inset">
 			<div className="inset-heading">
@@ -86,20 +85,13 @@ function Compare({ data }: { data: Comparison }) {
 			<div aria-live="polite" className="result">
 				<h4>{title}</h4>
 				<strong className="difference">
-					{breakdown ? (
-						`${breakdown.median} ${unit} median`
-					) : (
-						<>
-							{((1 - values[0] / values[1]) * 100).toFixed(1)}%{" "}
-							{unit === "ms" ? "less time" : "smaller"}
-						</>
-					)}
+					{((1 - values[0] / values[1]) * 100).toFixed(1)}% {difference}
 				</strong>
 				{values.map((v, i) => (
 					<div className="reading" key={series[i]}>
 						<span>{series[i]}</span>
 						<strong>
-							{v} {unit}
+							{v.toLocaleString("en-US")} {unit}
 						</strong>
 						<div>
 							<i style={{ width: `${(100 * v) / scale}%` }} />
@@ -120,7 +112,7 @@ function Compare({ data }: { data: Comparison }) {
 					))}
 				</details>
 			)}
-			<p className="method">{data.method}</p>
+			{data.method && <p className="method">{data.method}</p>}
 		</div>
 	);
 }
@@ -224,7 +216,7 @@ function Cover({ id }: { id: string }) {
 					</svg>
 				</span>
 			)}
-			{id === "needle" && (
+			{id === "b-side" && (
 				<span className="cassette">
 					<span className="label">
 						<b>B-SIDE</b>
@@ -319,7 +311,7 @@ function ProjectEntry({ project }: { project: Project }) {
 								})}
 							</div>
 						)}
-						<p className="tip">{tip}</p>
+						{tip && <p className="tip">{tip}</p>}
 					</div>
 					<div className="data">
 						{comparison && <Compare data={comparison} />}

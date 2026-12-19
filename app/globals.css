@@ -502,7 +502,7 @@ ul {
 	mask-image: linear-gradient(white 24%, #ffffff68);
 	width: 100%;
 }
-.needle {
+.b-side {
 	background:
 		radial-gradient(ellipse at 5% 0, #729e91, transparent 78%),
 		linear-gradient(145deg, #386c5e, #122e28);
