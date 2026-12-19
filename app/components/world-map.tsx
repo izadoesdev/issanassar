@@ -24,9 +24,9 @@ type Country = (Polygon | MultiPolygon) & {
 };
 
 const regions = new Intl.DisplayNames("en", { type: "region", style: "short" });
-const visited = ["PS", "JO", "EG"];
+const visited = ["PS", "JO", "EG", "QA", "AE"];
 const wishlist =
-	"AE US CA JP KR CN DE FR IT ES NL BE CH AT SE GB AU SG HK KZ RU GR FI NO DK IE PT ID MY LB CY TR".split(
+	"US CA JP KR CN DE FR IT ES NL BE CH AT SE GB AU SG HK KZ RU GR FI NO DK IE PT ID MY LB CY TR".split(
 		" "
 	);
 const home = { lng: 33, lat: 31, zoom: 1 };
@@ -96,11 +96,19 @@ async function loadCountries(signal: AbortSignal): Promise<Country[]> {
 
 const offsets: Record<string, [number, number]> = {
 	PS: [-57, -42],
-	JO: [59, -12],
+	JO: [59, -47],
 	EG: [-52, 47],
+	QA: [38, -9],
+	AE: [32, 40],
 };
 
-function PinLabel({ name, label }: { name: string; label: [number, number] }) {
+function PinLabel({
+	country,
+	label,
+}: {
+	country: Country;
+	label: [number, number];
+}) {
 	const line = `M0,0 L${label[0]},${label[1]} h${Math.sign(label[0]) * 19}`;
 	return (
 		<>
@@ -111,7 +119,7 @@ function PinLabel({ name, label }: { name: string; label: [number, number] }) {
 				x={label[0] + Math.sign(label[0]) * 24}
 				y={label[1] + 5}
 			>
-				{name}
+				{country.code === "AE" ? "UAE" : country.name}
 			</text>
 		</>
 	);
@@ -429,7 +437,7 @@ export function WorldMap({ active }: { active: boolean }) {
 										key={c.code}
 										transform={`translate(${pos[0]},${pos[1]})`}
 									>
-										{room && <PinLabel label={label} name={c.name} />}
+										{room && <PinLabel country={c} label={label} />}
 										<circle fill="#091e19" r={5} />
 										<circle r={3.5} stroke="#fff" strokeWidth="1" />
 										<title>{c.name}</title>

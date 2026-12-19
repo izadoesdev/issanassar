@@ -1273,7 +1273,7 @@ dl div:last-child {
 		right: 8px;
 	}
 	.places ul {
-		height: clamp(132px, 45cqw, 244px);
+		height: clamp(220px, 45cqw, 244px);
 	}
 	.places li button {
 		min-height: 44px;
