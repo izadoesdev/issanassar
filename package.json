@@ -7,7 +7,7 @@
     "bun": ">=1.4.5"
   },
   "scripts": {
-    "dev": "PORT=${PORT:-4385} bun folio/cli.ts dev",
+    "dev": "PORT=${PORT:-4384} bun --hot folio/cli.ts dev",
     "build": "bun folio/cli.ts build",
     "start": "PORT=${PORT:-4384} bun folio/cli.ts start",
     "lint": "biome check",
