@@ -55,9 +55,10 @@ function Install({ command }: { command: string }) {
 
 function Compare({ data }: { data: Comparison }) {
 	const [index, setIndex] = useState(0);
-	const { series, source, unit, readings } = data;
-	const { values, note, title, commands, setup } = readings[index];
-	const largest = Math.max(...values);
+	const { source, unit, readings } = data;
+	const { values, note, title, details, breakdown } = readings[index];
+	const series = breakdown?.series ?? data.series;
+	const scale = breakdown?.median ?? Math.max(...values);
 	return (
 		<div className="inset">
 			<div className="inset-heading">
@@ -85,8 +86,14 @@ function Compare({ data }: { data: Comparison }) {
 			<div aria-live="polite" className="result">
 				<h4>{title}</h4>
 				<strong className="difference">
-					{((1 - values[0] / values[1]) * 100).toFixed(1)}%{" "}
-					{unit === "ms" ? "less time" : "smaller"}
+					{breakdown ? (
+						`${breakdown.median} ${unit} median`
+					) : (
+						<>
+							{((1 - values[0] / values[1]) * 100).toFixed(1)}%{" "}
+							{unit === "ms" ? "less time" : "smaller"}
+						</>
+					)}
 				</strong>
 				{values.map((v, i) => (
 					<div className="reading" key={series[i]}>
@@ -95,17 +102,17 @@ function Compare({ data }: { data: Comparison }) {
 							{v} {unit}
 						</strong>
 						<div>
-							<i style={{ width: `${(100 * v) / largest}%` }} />
+							<i style={{ width: `${(100 * v) / scale}%` }} />
 						</div>
 					</div>
 				))}
 				<p>{note}</p>
 			</div>
-			{commands && (
+			{details && (
 				<details>
-					<summary>Commands and setup</summary>
-					<p>{setup}</p>
-					{commands.map((command, i) => (
+					<summary>{details.title}</summary>
+					<p>{details.text}</p>
+					{details.commands?.map((command, i) => (
 						<div key={command}>
 							{series[i]}
 							<code>{command}</code>

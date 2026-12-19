@@ -14,8 +14,12 @@ export type Comparison = {
 		title: string;
 		values: [number, number];
 		note: string;
-		commands?: [string, string];
-		setup?: string;
+		breakdown?: { series: [string, string]; median: number };
+		details?: {
+			title: string;
+			text: string;
+			commands?: [string, string];
+		};
 	}[];
 	method: string;
 	source?: string;
@@ -96,24 +100,28 @@ export const apps: Project[] = [
 					title: "Find the 3 processes using the most memory",
 					values: [32.28, 556.11],
 					note: "Raster and macOS top returned the same three processes in the same order in all 12 pairs.",
-					commands: [
-						"raster top --fresh --fields pid,memory_bytes --limit 3",
-						"/usr/bin/top -l 1 -n 3 -o mem -stats pid,mem -F",
-					],
-					setup:
-						"Timed from launch through reading the process IDs. The tools took turns going first. Both ranked processes by physical memory footprint.",
+					details: {
+						title: "Commands and setup",
+						commands: [
+							"raster top --fresh --fields pid,memory_bytes --limit 3",
+							"/usr/bin/top -l 1 -n 3 -o mem -stats pid,mem -F",
+						],
+						text: "Timed from launch through reading the process IDs. The tools took turns going first. Both ranked processes by physical memory footprint.",
+					},
 				},
 				{
 					label: "Project",
 					title: "Count processes in a Git project",
 					values: [15.03, 158.85],
 					note: "Raster and macOS lsof with awk both counted 21 processes in this site’s checkout in all 21 pairs.",
-					commands: [
-						'raster top --by project --name "$repo" --sort memory --fields processes',
-						`lsof -nP -d cwd -Fn | awk -v r="n$repo" '$0 == r || index($0, r "/") == 1 {n++} END {print n+0}'`,
-					],
-					setup:
-						'From a checkout with no nested repositories, run export repo="$PWD" then cd /tmp. Timed each shell command through exit in random order.',
+					details: {
+						title: "Commands and setup",
+						commands: [
+							'raster top --by project --name "$repo" --sort memory --fields processes',
+							`lsof -nP -d cwd -Fn | awk -v r="n$repo" '$0 == r || index($0, r "/") == 1 {n++} END {print n+0}'`,
+						],
+						text: 'From a checkout with no nested repositories, run export repo="$PWD" then cd /tmp. Timed each shell command through exit in random order.',
+					},
 				},
 			],
 			method:
@@ -127,7 +135,7 @@ export const apps: Project[] = [
 		screenshot: needle,
 		title: "B-Side",
 		subtitle: "Spotify player · formerly Needle",
-		info: "42.6 MB",
+		info: "42.8 MB",
 		platform: "macOS · Personal build · 0.2.0",
 		description:
 			"Formerly called Needle, my native Spotify player for macOS lets you browse playlists, manage your queue and use a mini player.",
@@ -135,24 +143,38 @@ export const apps: Project[] = [
 		screen:
 			"The album library and playback controls in the original Needle build",
 		facts: [
-			["App", "17.3 MB"],
-			["Audio helper", "25.2 MB"],
+			["App on disk", "17.53 MB"],
+			["Audio helper on disk", "25.24 MB"],
 			["Built with", "Rust · GPUI"],
 		],
 		comparison: {
-			heading: "Disk space",
+			heading: "Resource usage",
 			series: ["B-Side + helper", "Spotify"],
 			unit: "MB",
 			readings: [
 				{
+					label: "Memory",
+					title: "Playing music with Spotify closed",
+					values: [167, 64],
+					breakdown: {
+						series: ["B-Side and macOS helpers", "Soloist and crash reporter"],
+						median: 231.2,
+					},
+					note: "Memory ranged from 231.1 to 231.5 MB during one minute of playback. Raster sampled the physical memory footprint of all five processes every second.",
+					details: {
+						title: "Spotify Connect session",
+						text: "In a separate one-minute run, B-Side played the audio using a median of 226.6 MB. Spotify desktop followed the same track as a remote and used a median of 1,227.6 MB including helpers.",
+					},
+				},
+				{
 					label: "Disk space",
 					title: "Installed app size",
-					values: [42.59, 458.15],
-					note: "B-Side 0.2.0 includes the Soloist playback helper. Spotify 1.3.14.3042 includes its full desktop feature set.",
+					values: [42.77, 458.15],
+					note: "B-Side includes the Soloist playback helper. Both app sizes exclude caches and user data.",
 				},
 			],
 			method:
-				"Measured locally on an Apple silicon Mac. App sizes count regular files and exclude caches and user data.",
+				"M4 Max · 36 GB · macOS 26.5.1 · B-Side 0.2.0 · Spotify 1.3.14.3042",
 		},
 	},
 ];
