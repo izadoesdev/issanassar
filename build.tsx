@@ -106,11 +106,14 @@ function media(root: string, files: Files) {
       return { src: emit(await file.bytes(), ext) };
     }
     const size = await new Bun.Image(file).metadata();
+    const height = Math.max(1, Math.round((width * size.height) / size.width));
     const widths = [...new Set([1, 2].map((d) => Math.min(size.width, width * d)))];
     const variants = await Promise.all(
       widths.map(async (w) => {
         if (w < size.width || ext !== "webp") {
-          const bytes = await new Bun.Image(file).resize(w).webp({ quality: 80 }).bytes();
+          // Reserve the same ratio in HTML and both density variants. Bun otherwise truncates height.
+          const h = w === size.width ? size.height : Math.min(size.height, height * (w / width));
+          const bytes = await new Bun.Image(file).resize(w, h).webp({ quality: 80 }).bytes();
           if (bytes.length < file.size) return [w, emit(bytes, "webp")] as const;
         }
         return [size.width, emit(await file.bytes(), ext)] as const;
@@ -119,7 +122,7 @@ function media(root: string, files: Files) {
     const sources = new Map(variants);
     return {
       src: variants[0][1],
-      height: String(Math.max(1, Math.round((width * size.height) / size.width))),
+      height: String(height),
       srcset: sources.size > 1 ? [...sources].map(([w, url]) => `${url} ${w}w`).join(",") : undefined,
     };
   }
