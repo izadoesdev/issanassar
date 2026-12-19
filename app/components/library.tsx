@@ -32,15 +32,23 @@ function Install({ command }: { command: string }) {
 }
 
 function Result({ data, index }: { data: Comparison; index: number }) {
-	const { values, note, title, difference } = data.readings[index];
-	const { series, unit } = data;
+	const {
+		values,
+		note,
+		title,
+		difference,
+		unit = data.unit,
+	} = data.readings[index];
+	const { series } = data;
 	const largest = Math.max(...values);
 	return (
 		<div className="result" hidden={index !== 0}>
 			<h4>{title}</h4>
-			<strong className="difference">
-				{((1 - values[0] / values[1]) * 100).toFixed(1)}% {difference}
-			</strong>
+			{difference && (
+				<strong className="difference">
+					{((1 - values[0] / values[1]) * 100).toFixed(1)}% {difference}
+				</strong>
+			)}
 			{values.map((v, i) => (
 				<div className="reading" key={series[i]}>
 					<span>{series[i]}</span>
@@ -64,8 +72,8 @@ function Compare({ data }: { data: Comparison }) {
 			<div className="inset-heading">
 				<h3>{data.heading}</h3>
 				{source && (
-					<a href={source}>
-						CLI source <PiArrowUpRightBold aria-hidden />
+					<a href={source.href}>
+						{source.label} <PiArrowUpRightBold aria-hidden />
 					</a>
 				)}
 			</div>
@@ -215,6 +223,9 @@ function Cover({ id }: { id: string }) {
 					src={`./public/screens/${id}.webp`}
 					width={512}
 				/>
+			)}
+			{id === "halftone" && (
+				<img alt="" height={160} src="/halftone.svg" width={640} />
 			)}
 			{id === "raster" && (
 				<span className="monitor">

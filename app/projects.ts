@@ -1,18 +1,21 @@
+import { dependencies } from "../package.json";
+
 export type Comparison = {
 	heading: string;
-	series: [string, string];
-	unit: "ms" | "MB";
+	series: [string, string] | [string, string, string];
+	unit: "ms" | "MB" | "B";
 	readings: {
 		label: string;
 		title: string;
-		values: [number, number];
-		difference: "less time" | "less memory" | "smaller";
+		values: [number, number] | [number, number, number];
+		unit?: Comparison["unit"];
+		difference?: "less time" | "less memory" | "smaller";
 		note?: string;
 		commands?: [string, string];
 		setup?: string;
 	}[];
 	method?: string;
-	source?: string;
+	source?: { label: string; href: string };
 };
 
 export type Project = {
@@ -29,6 +32,8 @@ export type Project = {
 	facts: [string, string][];
 	comparison?: Comparison;
 };
+
+const halftoneTag = dependencies.halftonejs.split("#")[1];
 
 export const apps: Project[] = [
 	{
@@ -111,8 +116,10 @@ export const apps: Project[] = [
 			],
 			method:
 				"Median after two warm-up pairs on an M4 Max running macOS 26.5.1. The CLI is in the 0.3.0 development build. The 0.2.2 download is the desktop app only.",
-			source:
-				"https://github.com/izadoesdev/Raster/tree/8024ecaade3ee87ed521e537009aaaecfbd8677b#cli-and-coding-agents",
+			source: {
+				label: "CLI source",
+				href: "https://github.com/izadoesdev/Raster/tree/8024ecaade3ee87ed521e537009aaaecfbd8677b#cli-and-coding-agents",
+			},
 		},
 	},
 	{
@@ -145,6 +152,62 @@ export const apps: Project[] = [
 					note: "Measured on the same Mac, excluding caches and user data.",
 				},
 			],
+		},
+	},
+	{
+		id: "halftone",
+		title: "Halftone",
+		subtitle: "This site’s web framework",
+		info: "MIT",
+		platform: `Bun · Preact · ${halftoneTag}`,
+		description:
+			"I built Halftone to render this portfolio as HTML and load JavaScript only where it’s needed. The globe loads when you open Map.",
+		screen:
+			"Halftone’s example site with an orange dot pattern and a copy button for the install command",
+		install: `bun add preact@11 ${dependencies.halftonejs}`,
+		links: [
+			{ label: "Source", href: "https://github.com/izadoesdev/halftone" },
+			{
+				label: "Example",
+				href: `https://github.com/izadoesdev/halftone/tree/${halftoneTag}/example`,
+			},
+		],
+		facts: [
+			["Runtime", "Bun 1.4.5+"],
+			["Components", "Preact 11"],
+			["License", "MIT"],
+		],
+		comparison: {
+			heading: "Copy button benchmark",
+			source: {
+				label: "Test code",
+				href: "https://github.com/izadoesdev/issanassar/blob/main/benchmarks/halftone.ts",
+			},
+			series: ["Halftone", "Direct JS", "Preact hydration"],
+			unit: "B",
+			readings: [
+				{
+					label: "JavaScript",
+					title: "Minified JavaScript for one button",
+					values: [370, 379, 11_454],
+					note: "All three use the same copy handler. Direct JS wires it up by hand. Preact hydrates just the install control.",
+				},
+				{
+					label: "Page size",
+					title: "First load with gzip",
+					values: [3686, 3609, 8306],
+					note: "HTML, CSS and JavaScript compressed separately. Halftone stores the command in the HTML as a component prop, adding 77 bytes overall vs. direct JS.",
+				},
+				{
+					label: "Setup time",
+					title: "Attach 1,000 copy buttons",
+					values: [0.5, 0.4, 2.9],
+					unit: "ms",
+					note: "Median of 33 runs after 3 warm-ups, rotating the order. Timed script execution on existing HTML in a fresh frame. Excludes network, layout and copying.",
+				},
+			],
+			method:
+				"Halftone’s example page on an M4 Max with Chrome 159, Bun 1.4.5 and Preact 11.3.0.",
 		},
 	},
 ];
