@@ -101,9 +101,8 @@ header {
 	border-radius: 18px;
 }
 header p {
-	max-width: 535px;
 	letter-spacing: -0.01em;
-	text-wrap: pretty;
+	text-wrap: balance;
 }
 header a {
 	color: var(--text);
