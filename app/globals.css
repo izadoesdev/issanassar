@@ -1,4 +1,5 @@
 :root {
+	scrollbar-gutter: stable;
 	color-scheme: dark;
 	--background: #141416;
 	--panel: #1d1d20;
@@ -145,6 +146,7 @@ header .yc {
 	margin-left: 2px;
 }
 .track h2 {
+	white-space: nowrap;
 	font-size: 15px;
 	letter-spacing: -0.01em;
 }
@@ -259,6 +261,11 @@ footer svg {
 	.track span {
 		max-width: 104px;
 	}
+	.track .period {
+		display: grid;
+		white-space: nowrap;
+		flex: none;
+	}
 	.track p {
 		white-space: nowrap;
 	}
@@ -353,6 +360,8 @@ nav a[aria-current] svg {
 	transition: transform 260ms cubic-bezier(0.18, 0.8, 0.25, 1);
 }
 .deck {
+	/* All three panels size one grid row, including before the map loads. */
+	container-type: inline-size;
 	overflow: clip;
 	overflow-clip-margin: 6px;
 	align-items: start;
@@ -364,18 +373,12 @@ nav a[aria-current] svg {
 	min-width: 0;
 	transition:
 		opacity 0.15s,
-		transform 0.22s cubic-bezier(0.18, 0.8, 0.2, 1),
-		visibility 0.22s;
+		visibility 0.15s;
 }
 .panel[inert] {
 	visibility: hidden;
 	opacity: 0;
 	pointer-events: none;
-	transform: translateX(9px);
-	height: 0;
-}
-.panel[inert]:has(~ .panel:not([inert])) {
-	transform: translateX(-9px);
 }
 .views[inert] {
 	opacity: 0;
@@ -508,7 +511,7 @@ ul {
 	mask-image: linear-gradient(white 24%, #ffffff68);
 	width: 100%;
 }
-.needle {
+.b-side {
 	background:
 		radial-gradient(ellipse at 5% 0, #729e91, transparent 78%),
 		linear-gradient(145deg, #386c5e, #122e28);
@@ -796,6 +799,16 @@ dl div {
 	color: white;
 	box-shadow: 0 1px 3px #0004;
 }
+.inset > [aria-live] {
+	display: grid;
+}
+.result {
+	grid-area: 1 / 1;
+}
+.result[hidden] {
+	display: block;
+	visibility: hidden;
+}
 .result h4 {
 	margin: 0;
 	font-size: 15px;
@@ -932,6 +945,8 @@ dl div:last-child {
 	overflow-wrap: anywhere;
 }
 .install button {
+	min-width: 72px;
+	justify-content: flex-end;
 	gap: 7px;
 	font-size: 14px;
 }
@@ -1197,6 +1212,7 @@ dl div:last-child {
 	border-bottom: 1px solid var(--line);
 }
 .categories button {
+	border-bottom: 2px solid transparent;
 	display: flex;
 	gap: 5px;
 	height: 35px;
@@ -1210,7 +1226,7 @@ dl div:last-child {
 }
 .categories button[aria-pressed="true"] {
 	color: var(--text);
-	border-bottom: 2px solid var(--mint);
+	border-color: var(--mint);
 }
 .categories button:last-child[aria-pressed="true"] {
 	border-color: #7caaf1;
@@ -1243,7 +1259,7 @@ dl div:last-child {
 .places li span {
 	font-size: 20px;
 }
-@media (max-width: 690px) {
+@media (max-width: 600px) {
 	.pin text {
 		font-size: 18px;
 	}
@@ -1259,9 +1275,7 @@ dl div:last-child {
 		right: 8px;
 	}
 	.places ul {
-		/* Reserve the three visible rows while the globe loads. */
-		min-height: 132px;
-		max-height: 190px;
+		height: clamp(132px, 45cqw, 244px);
 	}
 	.places li button {
 		min-height: 44px;

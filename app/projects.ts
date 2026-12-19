@@ -6,7 +6,7 @@ export type Comparison = {
 		label: string;
 		title: string;
 		values: [number, number];
-		note: string;
+		note?: string;
 		commands?: [string, string];
 		setup?: string;
 	}[];
@@ -21,7 +21,7 @@ export type Project = {
 	info: string;
 	platform: string;
 	description: string;
-	tip: string;
+	tip?: string;
 	screen: string;
 	links?: { label: string; href: string }[];
 	install?: string;
@@ -113,35 +113,27 @@ export const apps: Project[] = [
 		},
 	},
 	{
-		id: "needle",
+		id: "b-side",
 		title: "B-Side",
-		subtitle: "Spotify player · formerly Needle",
-		info: "42.6 MB",
-		platform: "macOS · Personal build · 0.2.0",
+		subtitle: "Native Spotify player",
+		info: "42.77 MB",
+		platform: "macOS",
 		description:
-			"Formerly called Needle, my native Spotify player for macOS lets you browse playlists, manage your queue and use a mini player.",
-		tip: "Reopen an album to load previously fetched track details locally, with no audio stored in the cache.",
-		screen:
-			"The album library and playback controls in the original Needle build",
-		facts: [
-			["App", "17.3 MB"],
-			["Audio helper", "25.2 MB"],
-			["Built with", "Rust · GPUI"],
-		],
+			"Browse your Spotify playlists, manage your queue and use the mini player on macOS.",
+		screen: "B-Side’s album library and playback controls",
+		facts: [["Built with", "Rust · GPUI"]],
 		comparison: {
-			heading: "Disk space",
-			series: ["B-Side + helper", "Spotify"],
+			heading: "B-Side vs Spotify",
+			series: ["B-Side", "Spotify"],
 			unit: "MB",
 			readings: [
 				{
 					label: "Disk space",
 					title: "Installed app size",
-					values: [42.59, 458.15],
-					note: "B-Side 0.2.0 includes the Soloist playback helper. Spotify 1.3.14.3042 includes its full desktop feature set.",
+					values: [42.77, 458.15],
 				},
 			],
-			method:
-				"Measured locally on an Apple silicon Mac. App sizes count regular files and exclude caches and user data.",
+			method: "Measured on the same Mac, excluding caches and user data.",
 		},
 	},
 ];

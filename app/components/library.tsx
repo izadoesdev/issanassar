@@ -52,7 +52,7 @@ function Result({ data, index }: { data: Comparison; index: number }) {
 					</div>
 				</div>
 			))}
-			<p>{note}</p>
+			{note && <p>{note}</p>}
 		</div>
 	);
 }
@@ -236,7 +236,7 @@ function Cover({ id }: { id: string }) {
 					</svg>
 				</span>
 			)}
-			{id === "needle" && (
+			{id === "b-side" && (
 				<span className="cassette">
 					<span className="label">
 						<b>B-SIDE</b>
@@ -337,7 +337,7 @@ function ProjectEntry({ project }: { project: Project }) {
 								})}
 							</div>
 						)}
-						<p className="tip">{tip}</p>
+						{tip && <p className="tip">{tip}</p>}
 					</div>
 					<div className="data">
 						{comparison && <Compare data={comparison} />}

@@ -58,7 +58,7 @@ function compare(group: HTMLElement) {
 }
 
 function install(group: HTMLElement) {
-	const command = one(group, "code").textContent;
+	const command = one(group, "code");
 	const button = one<HTMLButtonElement>(group, "button");
 	const [copy, check] = button.querySelectorAll("svg");
 	const label = one(button, "span");
@@ -72,40 +72,13 @@ function install(group: HTMLElement) {
 	button.onblur = () => status("Copy");
 	button.onclick = async () => {
 		try {
-			await navigator.clipboard.writeText(command);
+			await navigator.clipboard.writeText(command.textContent);
 			status("Copied");
 		} catch {
-			status("Select the command to copy");
+			window.getSelection()?.selectAllChildren(command);
+			status("Retry");
 		}
 	};
-}
-
-function followHeight(deck: HTMLElement) {
-	let previous = deck.offsetHeight;
-	const observer = new ResizeObserver((entries) => {
-		const active = entries.find((entry) => entry.contentRect.height > 0);
-		if (!active) {
-			return;
-		}
-		const next = active.contentRect.height;
-		if (Math.abs(previous - next) > 1 && !reduced.matches) {
-			const running = deck.getAnimations();
-			const from = running.length
-				? deck.getBoundingClientRect().height
-				: previous;
-			for (const animation of running) {
-				animation.cancel();
-			}
-			deck.animate([{ height: `${from}px` }, { height: `${next}px` }], {
-				duration: 220,
-				easing: "cubic-bezier(.2,.8,.3,1)",
-			});
-		}
-		previous = next;
-	});
-	for (const panel of deck.children) {
-		observer.observe(panel);
-	}
 }
 
 function navigation(root: HTMLElement) {
@@ -130,13 +103,7 @@ function navigation(root: HTMLElement) {
 	}
 
 	function sync() {
-		const url = new URL(location.href);
-		if (url.pathname === "/" && url.searchParams.get("tab") === "map") {
-			url.searchParams.delete("tab");
-			url.pathname = "/map";
-			history.replaceState(null, "", url);
-		}
-		const path = url.pathname.replace(trailingSlash, "") || "/";
+		const path = location.pathname.replace(trailingSlash, "") || "/";
 		const index = tabs.findIndex((tab) => tab.pathname === path);
 		if (index < 0) {
 			return;
@@ -188,7 +155,6 @@ function navigation(root: HTMLElement) {
 
 export default function mount(root: HTMLElement) {
 	navigation(root);
-	followHeight(one(root, ".deck"));
 	if (!("commandForElement" in HTMLButtonElement.prototype)) {
 		for (const entry of root.querySelectorAll<HTMLButtonElement>(".entry")) {
 			entry.onclick = () => {
