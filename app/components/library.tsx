@@ -291,7 +291,7 @@ function Cover({ id, active }: { id: string; active: boolean }) {
 				<img
 					alt=""
 					height={180}
-					loading="lazy"
+					loading={loading}
 					src="./public/recount.svg"
 					width={240}
 				/>

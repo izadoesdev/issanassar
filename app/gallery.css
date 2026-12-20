@@ -352,24 +352,22 @@ nav a[aria-current] svg {
 .panel {
 	grid-area: 1 / 1;
 	min-width: 0;
-	transition:
-		opacity 0.15s,
-		visibility 0.15s;
 }
-.panel[inert] {
+.panel,
+.views {
+	transition: opacity 0.15s;
+}
+.panel[inert],
+.views[inert] {
 	visibility: hidden;
 	opacity: 0;
 	pointer-events: none;
-}
-.views[inert] {
-	opacity: 0;
-	pointer-events: none;
+	transition: none;
 }
 .views {
 	position: absolute;
 	right: 0;
 	top: 0;
-	transition: opacity 0.15s;
 	border-radius: 8px;
 	gap: 2px;
 	padding: 3px;
