@@ -70,6 +70,13 @@ const dataSource = {
 const rasterVersion = measurements.raster.version;
 const rasterDownload = "1.96 MB";
 const halftoneRevision = dependencies.halftonejs.split("#")[1];
+const recountSource =
+	"https://github.com/databuddy-analytics/recount/tree/v1.1.1";
+const recountDownload = "64.39 kB";
+const recountBundles =
+	"Recount 1.1.1 and rrweb 2.4.0, bundled separately with Bun 1.4.5, minified and compressed with gzip at level 9.";
+const recountTimings =
+	"Median time for Recount 1.1.0 and rrweb 2.4.0 in Chromium 156 on an M4 Max. Excludes painting.";
 
 export const apps: Project[] = [
 	{
@@ -86,6 +93,7 @@ export const apps: Project[] = [
 		links: [
 			{ label: "Open Databuddy", href: "https://www.databuddy.cc" },
 			{ label: "View demo", href: "https://www.databuddy.cc/demo" },
+			{ label: "Recount", href: "/projects/recount" },
 		],
 		facts: [
 			["Pageviews", "2.8K · +22%"],
@@ -256,6 +264,75 @@ export const apps: Project[] = [
 			],
 			method:
 				"Strata’s scan engine vs. du -sk, timed from process launch to result without the GUI. Median of 16 alternating pairs after two warm-ups on an M4 Max, macOS 26.5.1.",
+		},
+	},
+	{
+		id: "recount",
+		title: "Recount",
+		subtitle: "Session replay library",
+		info: recountDownload,
+		platform: "TypeScript · npm · 1.1.1",
+		description:
+			"I built Recount for Databuddy. You can watch a session replay or read through a timeline of clicks.",
+		tip: "Look for the rejection at 14 s and the successful discount at 18 s. Both codes stay masked.",
+		screen:
+			"Recount and rrweb replaying a checkout at 14 seconds, when the store rejects an expired discount code",
+		install: "npm install @databuddy/replay",
+		links: [
+			{
+				label: "Watch demo",
+				href: "https://www.databuddy.cc/blog/recount-vs-rrweb#players",
+			},
+			{ label: "Source", href: recountSource },
+			{ label: "npm", href: "https://www.npmjs.com/package/@databuddy/replay" },
+		],
+		facts: [
+			["npm download", recountDownload],
+			["Unpacked", "268.17 kB"],
+			["Runtime dependencies", "None"],
+			["License", "MIT"],
+		],
+		comparison: {
+			heading: "Recount vs rrweb",
+			series: ["Recount", "rrweb"],
+			unit: "B",
+			source: {
+				label: "Benchmarks",
+				href: `${recountSource}#benchmarks`,
+			},
+			readings: [
+				{
+					label: "Recorder",
+					title: "Recorder JavaScript with gzip",
+					values: [12_962, 22_836],
+					note: recountBundles,
+					difference: "smaller",
+				},
+				{
+					label: "Player",
+					title: "Player JavaScript with gzip",
+					values: [8636, 86_897],
+					note: recountBundles,
+					difference: "smaller",
+				},
+				{
+					label: "Startup",
+					title: "Start recording a page with 1,000 products",
+					unit: "ms",
+					values: [1.845, 5.94],
+					note: recountTimings,
+					difference: "less time",
+				},
+				{
+					label: "Seeking",
+					title: "Seek eight times through the same recording with edits",
+					unit: "ms",
+					values: [11.13, 122.41],
+					note: recountTimings,
+					difference: "less time",
+				},
+			],
+			method: "Recount supports fewer playback features than rrweb.",
 		},
 	},
 	{

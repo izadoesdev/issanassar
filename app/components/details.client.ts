@@ -149,6 +149,16 @@ function install(group: HTMLElement) {
 }
 
 export default function mount(root: HTMLElement) {
+	// A failed AVIF preload can survive a retry. Let the browser select the WebP instead.
+	const preview = one<HTMLImageElement>(root, ".screenshot img");
+	const fallbackToWebP = () =>
+		root.querySelector(".screenshot source")?.remove();
+	if (preview.complete && preview.currentSrc && !preview.naturalWidth) {
+		fallbackToWebP();
+	} else {
+		preview.addEventListener("error", fallbackToWebP, { once: true });
+	}
+
 	root.querySelectorAll<HTMLElement>(".install").forEach(install);
 	root
 		.querySelectorAll<HTMLElement>(".result:has(.plot-pairs)")

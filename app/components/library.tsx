@@ -287,6 +287,15 @@ function Cover({ id, active }: { id: string; active: boolean }) {
 					widths={[32, 64, 128, 284]}
 				/>
 			)}
+			{id === "recount" && (
+				<img
+					alt=""
+					height={180}
+					loading="lazy"
+					src="./public/recount.svg"
+					width={240}
+				/>
+			)}
 			{id === "halftone" && (
 				<img
 					alt=""

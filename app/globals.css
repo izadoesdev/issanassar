@@ -522,8 +522,9 @@ dl div:last-child {
 		font-size: 13px;
 		padding: 10px;
 	}
-	.install code {
-		font-size: 13px;
+	.install {
+		gap: 6px;
+		padding-inline: 9px;
 	}
 }
 @media (max-width: 385px) {

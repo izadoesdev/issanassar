@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180">
+  <defs>
+    <path id="pointer" d="M0 0v74l18-17 14 32 16-7-14-31h25Z" stroke="#092b32" stroke-linejoin="round" stroke-width="5"/>
+  </defs>
+  <use href="#pointer" fill="#276461" transform="translate(158 94) scale(.62)"/>
+  <use href="#pointer" fill="#389d8e" transform="translate(127 85) scale(.78)"/>
+  <use href="#pointer" fill="#70e3b8" transform="translate(94 66) scale(.92)"/>
+  <use href="#pointer" fill="#f7ffe8" transform="translate(62 38) scale(1.08)"/>
+  <path d="m41 40-12-5m24-13-4-10m27 12 8-9M40 59l-10 6" fill="none" stroke="#ffe08c" stroke-linecap="round" stroke-width="5"/>
+</svg>

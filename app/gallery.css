@@ -392,18 +392,12 @@ ul {
 }
 .grid {
 	display: grid;
-	grid-template-columns: repeat(6, minmax(0, 1fr));
+	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 24px 20px;
 }
 @media (min-width: 601px) {
-	.grid li {
-		grid-column: span 2;
-	}
-	.grid li:nth-last-child(-n + 2) {
-		grid-column: span 3;
-	}
-	.grid:not(.games) li:nth-last-child(-n + 2) {
-		--cover-ratio: 2.09;
+	.grid.games {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
 .entry {
@@ -427,7 +421,7 @@ ul {
 .cover {
 	grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 	width: 100%;
-	aspect-ratio: var(--cover-ratio, 1.32);
+	aspect-ratio: 1.32;
 	display: grid;
 	place-items: center;
 	position: relative;
@@ -453,6 +447,7 @@ ul {
 	object-fit: cover;
 	z-index: -1;
 }
+.cover source,
 .panel[inert] .cover img,
 .panel[inert] img.earth {
 	display: none;
@@ -474,12 +469,22 @@ ul {
 	);
 }
 .strata img {
-	width: 39%;
+	width: 60%;
 	height: auto;
 	filter: drop-shadow(0 6px 12px #581b135e);
 }
 .list .strata img {
 	width: 65%;
+}
+.recount {
+	background:
+		radial-gradient(#c9ffe42b 0.8px, transparent 1px) 50% 50% / 7px 7px,
+		linear-gradient(145deg, #276462, #123639 70%, #102932);
+}
+.recount img {
+	width: 96%;
+	height: auto;
+	filter: drop-shadow(0 4px 4px #001e2180);
 }
 .halftone {
 	background: #111110;
