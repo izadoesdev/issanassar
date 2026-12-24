@@ -69,6 +69,8 @@ const dataSource = {
 
 const rasterVersion = measurements.raster.version;
 const rasterDownload = "1.96 MB";
+const strataVersion = measurements.strata.version;
+const strataDownload = "2.74 MB";
 const halftoneRevision = dependencies.halftonejs.split("#")[1];
 const recountSource =
 	"https://github.com/databuddy-analytics/recount/tree/v1.1.1";
@@ -229,41 +231,59 @@ export const apps: Project[] = [
 		id: "strata",
 		title: "Strata",
 		subtitle: "Mac storage explorer",
-		info: "6.06 MB",
-		platform: "macOS · 0.1.0 · In development",
+		info: strataDownload,
+		platform: `macOS 12+ · Apple silicon · ${strataVersion}`,
 		description:
-			"See how much space your builds, dependencies and Git worktrees take up. Strata groups files by category and flags duplicate content.",
-		tip: "Scans are read-only. You can review a folder in Finder before you decide what to remove.",
+			"Strata shows what uses disk space across drives and folders, including your largest files, builds, dependencies and caches. It also finds Git worktrees and identical files.",
+		tip: "Run strata cleanup ~/Dev in Terminal to list folders you can rebuild. The command leaves your files untouched.",
 		screen:
-			"Strata showing disk space by category and the largest folders across seven locations",
+			"Strata showing 47.2 GB by category and the largest projects, folders and files in nine locations",
+		install: "brew install --cask izadoesdev/tap/strata",
+		links: [
+			{
+				label: "Download for Mac",
+				href: `https://github.com/izadoesdev/homebrew-tap/releases/download/strata-v${strataVersion}/Strata-${strataVersion}-arm64.tar.xz`,
+			},
+			{
+				label: "Setup",
+				href: "https://github.com/izadoesdev/homebrew-tap#strata",
+			},
+		],
 		facts: [
-			["App bundle", "6.06 MB"],
-			["Categories", "14"],
+			["Download", strataDownload],
+			["App bundle", "7.33 MB"],
+			["Includes", "Mac app + CLI"],
 			["Built with", "Rust · GPUI"],
 		],
 		comparison: {
-			heading: "Folder scans",
+			heading: "Strata vs du",
 			source: dataSource,
 			series: ["Strata", "macOS du"],
 			unit: "ms",
 			readings: [
 				{
 					label: "Xcode",
-					title: "Measure Xcode · 123,202 files",
+					title: "First Xcode scan",
 					...measured(measurements.strata.xcode),
 					difference: "less time",
-					note: "Both measured 4,999,798,784 bytes in every run. Strata also flagged 57 files of 10 MB or more.",
+					note: "Xcode has 123,202 files. Both measured 4,999,798,784 bytes in every run.",
+				},
+				{
+					label: "Xcode again",
+					title: "Repeat Xcode scan",
+					...measured(measurements.strata.xcodeAgain),
+					difference: "less time",
+					note: "Strata reads only the folders that changed, while du reads every folder again.",
 				},
 				{
 					label: "macOS SDK",
-					title: "Measure the SDK · 32,567 files",
+					title: "First macOS SDK scan",
 					...measured(measurements.strata.sdk),
 					difference: "less time",
-					note: "Both measured 315,576,320 bytes in the macOS 26.1 SDK in every run. Strata skipped no entries.",
+					note: "The macOS 26.1 SDK has 32,567 files. Both measured 315,576,320 bytes in every run.",
 				},
 			],
-			method:
-				"Strata’s scan engine vs. du -sk, timed from process launch to result without the GUI. Median of 16 alternating pairs after two warm-ups on an M4 Max, macOS 26.5.1.",
+			method: `Strata ${strataVersion} vs. du -sk, timed from process launch to result. First scans started without saved results. Median of 16 alternating pairs after two warm-ups on an M4 Max, macOS 26.5.1.`,
 		},
 	},
 	{
