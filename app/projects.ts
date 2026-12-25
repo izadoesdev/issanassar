@@ -70,7 +70,7 @@ const dataSource = {
 const rasterVersion = measurements.raster.version;
 const rasterDownload = "1.96 MB";
 const strataVersion = measurements.strata.version;
-const strataDownload = "2.74 MB";
+const strataDownload = "3.06 MB";
 const halftoneRevision = dependencies.halftonejs.split("#")[1];
 const recountSource =
 	"https://github.com/databuddy-analytics/recount/tree/v1.1.1";
@@ -234,24 +234,21 @@ export const apps: Project[] = [
 		info: strataDownload,
 		platform: `macOS 12+ · Apple silicon · ${strataVersion}`,
 		description:
-			"Strata shows what uses disk space across drives and folders, including your largest files, builds, dependencies and caches. It also finds Git worktrees and identical files.",
-		tip: "Run strata cleanup ~/Dev in Terminal to list folders you can rebuild. The command leaves your files untouched.",
+			"Strata shows what’s taking up space on your Mac and what’s safe to remove. It accounts for files that share disk space, so you can see when deleting a 2 GB node_modules folder would free only 100 MB.",
+		tip: "Try strata clean 20GB to see which safe items would free 20 GB. You can change the selection before anything moves to the Trash.",
 		screen:
-			"Strata showing 47.2 GB by category and the largest projects, folders and files in nine locations",
+			"Strata’s Cleanup page with 18.7 GB that is safe to remove and the reason for each item",
 		install: "brew install --cask izadoesdev/tap/strata",
 		links: [
 			{
 				label: "Download for Mac",
-				href: `https://github.com/izadoesdev/homebrew-tap/releases/download/strata-v${strataVersion}/Strata-${strataVersion}-arm64.tar.xz`,
+				href: `https://github.com/izadoesdev/strata/releases/download/v${strataVersion}/Strata-${strataVersion}-arm64.tar.xz`,
 			},
-			{
-				label: "Setup",
-				href: "https://github.com/izadoesdev/homebrew-tap#strata",
-			},
+			{ label: "Source", href: "https://github.com/izadoesdev/strata" },
 		],
 		facts: [
 			["Download", strataDownload],
-			["App bundle", "7.33 MB"],
+			["App bundle", "8.37 MB"],
 			["Includes", "Mac app + CLI"],
 			["Built with", "Rust · GPUI"],
 		],
