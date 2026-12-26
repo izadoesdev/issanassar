@@ -69,8 +69,8 @@ const dataSource = {
 
 const rasterVersion = measurements.raster.version;
 const rasterDownload = "1.96 MB";
-const strataVersion = measurements.strata.version;
-const strataDownload = "3.06 MB";
+const strataVersion = "0.4.0";
+const strataDownload = "3.15 MB";
 const halftoneRevision = dependencies.halftonejs.split("#")[1];
 const recountSource =
 	"https://github.com/databuddy-analytics/recount/tree/v1.1.1";
@@ -237,7 +237,7 @@ export const apps: Project[] = [
 			"Strata shows what’s taking up space on your Mac and what’s safe to remove. It accounts for files that share disk space, so you can see when deleting a 2 GB node_modules folder would free only 100 MB.",
 		tip: "Try strata clean 20GB to see which safe items would free 20 GB. You can change the selection before anything moves to the Trash.",
 		screen:
-			"Strata’s Cleanup page with 18.7 GB that is safe to remove and the reason for each item",
+			"Strata’s Overview with 482 GB free, 40.9 GB that is safe to remove and a map of the largest items",
 		install: "brew install --cask izadoesdev/tap/strata",
 		links: [
 			{
@@ -248,7 +248,7 @@ export const apps: Project[] = [
 		],
 		facts: [
 			["Download", strataDownload],
-			["App bundle", "8.37 MB"],
+			["App bundle", "8.67 MB"],
 			["Includes", "Mac app + CLI"],
 			["Built with", "Rust · GPUI"],
 		],
@@ -280,7 +280,7 @@ export const apps: Project[] = [
 					note: "The macOS 26.1 SDK has 32,567 files. Both measured 315,576,320 bytes in every run.",
 				},
 			],
-			method: `Strata ${strataVersion} vs. du -sk, timed from process launch to result. First scans started without saved results. Median of 16 alternating pairs after two warm-ups on an M4 Max, macOS 26.5.1.`,
+			method: `Strata ${measurements.strata.version} vs. du -sk, timed from process launch to result. First scans started without saved results. Median of 16 alternating pairs after two warm-ups on an M4 Max, macOS 26.5.1.`,
 		},
 	},
 	{
