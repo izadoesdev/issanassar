@@ -17,6 +17,7 @@ import {
 } from "react-icons/pi";
 import { apps, type Comparison, games, type Project } from "../projects";
 import { changeText } from "./details.client";
+import { metadata } from "./metadata";
 import { WorldMap } from "./world-map";
 
 function Install({ command }: { command: string }) {
@@ -88,7 +89,7 @@ function Result({ data, index }: { data: Comparison; index: number }) {
 	const largest = Math.max(...values);
 	return (
 		<div className="result" data-unit={unit} hidden={index !== 0}>
-			<h4>{title}</h4>
+			<h3>{title}</h3>
 			{difference && (
 				<strong className="difference" data-change={difference}>
 					{changeText(values[0], values[1], difference)}
@@ -118,7 +119,7 @@ function Compare({ data }: { data: Comparison }) {
 	return (
 		<div className="inset">
 			<div className="inset-heading">
-				<h3>{data.heading}</h3>
+				<h2>{data.heading}</h2>
 				{source && (
 					<a href={source.href}>
 						{source.label} <PiArrowUpRightBold aria-hidden />
@@ -175,7 +176,7 @@ function RedSalt() {
 	return (
 		<div className="inset">
 			<div className="inset-heading">
-				<h3>Red Salt</h3>
+				<h2>Red Salt</h2>
 				<a href="https://github.com/izadoesdev/Holdfast/blob/v1.4.0/MANUAL.md#breakthrough">
 					Field manual <PiArrowUpRightBold aria-hidden />
 				</a>
@@ -210,7 +211,7 @@ function RedSalt() {
 function Shipyard() {
 	return (
 		<div className="inset">
-			<h3>Capacity before upgrades</h3>
+			<h2>Capacity before upgrades</h2>
 			<div className="harbour" />
 			<dl>
 				<div>
@@ -457,7 +458,7 @@ function ProjectDetails({ id }: { id: string }) {
 					{id === "bobber" && <Shipyard />}
 					{id === "databuddy" && (
 						<div className="traffic">
-							<h3>Databuddy’s website traffic</h3>
+							<h2>Databuddy’s website traffic</h2>
 							<p>Dec 12–18, 2026 vs. the previous week</p>
 						</div>
 					)}
@@ -488,28 +489,23 @@ export const tabs = [
 	{
 		name: "Apps",
 		href: "/",
+		...metadata["/"],
 		grid: "grid",
 		icon: PiSquaresFourFill,
-		title: "Issa Nassar · Founder & CEO of Databuddy",
-		description:
-			"Issa Nassar is the Palestinian founder and CEO of Databuddy (YC F26), and he also makes Mac apps and games.",
 	},
 	{
 		name: "Games",
 		href: "/games",
+		...metadata["/games"],
 		grid: "grid games",
 		icon: PiGameControllerFill,
-		title: "Games by Issa Nassar",
-		description:
-			"Play Bobber Run, a sailing and fishing game for the browser, and see Holdfast, a real-time strategy game for Mac and Windows.",
 	},
 	{
 		name: "Map",
 		href: "/map",
+		...metadata["/map"],
+		grid: undefined,
 		icon: PiGlobeHemisphereEastFill,
-		title: "Places Issa Nassar has visited",
-		description:
-			"A map of the countries Issa Nassar has visited or wants to visit.",
 	},
 ];
 
@@ -518,10 +514,9 @@ function Library({ initialPath }: { initialPath: string }) {
 	return (
 		<section id="work">
 			<nav aria-label="Portfolio">
-				{tabs.map(({ name, href, icon: Icon, title }) => (
+				{tabs.map(({ name, href, icon: Icon }) => (
 					<a
 						aria-current={href === initialPath ? "page" : undefined}
-						data-title={title}
 						href={href}
 						key={name}
 					>

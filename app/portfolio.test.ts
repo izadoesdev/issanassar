@@ -265,6 +265,10 @@ test("every page describes itself and the profile names one person", async () =>
 	const website = JSON.parse(data.get("/") ?? "");
 	const profile = JSON.parse(data.get("/about") ?? "");
 	expect(profile["@type"]).toBe("ProfilePage");
+	for (const person of [website.author, profile.mainEntity]) {
+		expect(person["@type"]).toBe("Person");
+		expect(person.name).toBe("Issa Nassar");
+	}
 	expect(profile.mainEntity["@id"]).toBe(website.author["@id"]);
 	expect(files.has(new URL(profile.mainEntity.image).pathname)).toBe(true);
 	expect(await files.get("/sitemap.xml")?.text()).toContain(

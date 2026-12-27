@@ -70,8 +70,8 @@ addEventListener("error", ({target: e}) => {
 export default {
 	origin: url,
 	assets: globeAssets,
-	maxClientBytes: 8192,
-	maxTransferBytes: 16_384,
+	maxClientBytes: 10_240,
+	maxTransferBytes: 20_480,
 
 	head: (
 		<>

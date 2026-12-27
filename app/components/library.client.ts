@@ -1,6 +1,7 @@
 import { onIntent } from "halftonejs/prefetch";
 import countriesURL from "../countries.json" with { type: "file" };
 import { choices, one } from "./controls";
+import { describe, type metadata } from "./metadata";
 
 const trailingSlash = /\/$/;
 
@@ -121,8 +122,6 @@ function navigation(root: HTMLElement) {
 	const slider = one(root, ".slider");
 	const map = one(root, ".panel:last-child");
 	const updateMap = globe(map);
-	const canonical = one<HTMLLinkElement>(document, "link[rel=canonical]");
-	const og = one<HTMLMetaElement>(document, 'meta[property="og:url"]');
 
 	function sync() {
 		const path = location.pathname.replace(trailingSlash, "") || "/";
@@ -138,12 +137,10 @@ function navigation(root: HTMLElement) {
 				tab.removeAttribute("aria-current");
 			}
 		}
-		canonical.href = new URL(path, canonical.href).href;
-		og.content = canonical.href;
-		document.title = tabs[index].dataset.title ?? document.title;
 		views.inert = !map.inert;
 		slider.style.transform = `translateX(${index * 100}%)`;
 		updateMap();
+		describe(path as keyof typeof metadata);
 	}
 
 	for (const tab of tabs) {
