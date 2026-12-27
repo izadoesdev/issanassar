@@ -3,6 +3,11 @@ import { Image, type Site } from "halftonejs";
 import { cacheJSON } from "halftonejs/build";
 import { FaGithub, FaLinkedin, FaXTwitter } from "react-icons/fa6";
 import { FiMail } from "react-icons/fi";
+import About, {
+	aboutDescription,
+	profileData,
+	websiteData,
+} from "./app/components/about";
 import Activity from "./app/components/activity";
 import Library, { projectPages, tabs } from "./app/components/library";
 import { globeAssets } from "./app/components/world-map";
@@ -21,7 +26,7 @@ const timeline = [
 		href: databuddyUrl,
 		logo: "databuddy.png",
 		date: "Nov 2024",
-		role: "Founder",
+		role: "Founder & CEO",
 	},
 	{
 		name: "Y Combinator",
@@ -32,9 +37,7 @@ const timeline = [
 	},
 ];
 
-const title = "Issa Nassar";
-const description =
-	"Palestinian developer, founder of Databuddy (YC F26), and maker of Mac apps and games.";
+const siteName = "Issa Nassar";
 const url = "https://www.izadoesdev.com/";
 const image = new URL("og-image", url).href;
 const contributions = await cacheJSON(
@@ -65,7 +68,6 @@ addEventListener("error", ({target: e}) => {
 }, true);`);
 
 export default {
-	description,
 	origin: url,
 	assets: globeAssets,
 	maxClientBytes: 8192,
@@ -77,20 +79,16 @@ export default {
 			<script dangerouslySetInnerHTML={{ __html: retryAssets }} />
 			<link href="/favicon-32x32.png" rel="icon" type="image/png" />
 			<link href="/apple-touch-icon.png" rel="apple-touch-icon" />
-			<meta content={title} name="author" />
+			<meta content={siteName} name="author" />
 			<meta content="website" property="og:type" />
-			<meta content={title} property="og:title" />
-			<meta content={description} property="og:description" />
 			<meta content={image} property="og:image" />
 			<meta content="1200" property="og:image:width" />
 			<meta content="630" property="og:image:height" />
-			<meta content={title} property="og:image:alt" />
+			<meta content={siteName} property="og:image:alt" />
 			<meta content="summary_large_image" name="twitter:card" />
 			<meta content="@izadoesdev" name="twitter:creator" />
-			<meta content={title} name="twitter:title" />
-			<meta content={description} name="twitter:description" />
 			<meta content={image} name="twitter:image" />
-			<meta content={title} name="twitter:image:alt" />
+			<meta content={siteName} name="twitter:image:alt" />
 		</>
 	),
 	layout: ({ children, path }) =>
@@ -99,49 +97,54 @@ export default {
 		) : (
 			<>
 				<main>
-					<header id="about">
-						<Image
-							alt=""
-							className="portrait"
-							height={76}
-							priority
-							sizes="(max-width: 600px) 54px, 76px"
-							src="./app/android-chrome-192x192.png"
-							width={76}
-							widths={[54, 108]}
-						/>
-						<div>
-							<h1>Issa Nassar</h1>
-							<p>
-								I’m a software engineer from Palestine and the founder of{" "}
-								<a href={databuddyUrl}>Databuddy</a>.
-								<br />I make Mac apps and games for fun.
-							</p>
-						</div>
-					</header>
+					{path !== "/about" && (
+						<>
+							<header id="about">
+								<Image
+									alt="Issa Nassar"
+									className="portrait"
+									height={76}
+									priority
+									sizes="(max-width: 600px) 54px, 76px"
+									src="./public/issa-nassar.jpg"
+									width={76}
+									widths={[54, 108]}
+								/>
+								<div>
+									<h1>Issa Nassar</h1>
+									<p>
+										I’m the founder and CEO of{" "}
+										<a href={databuddyUrl}>Databuddy</a> and a software engineer
+										from Palestine who makes Mac apps and games for fun. You can
+										read more on my <a href="/about">about page</a>.
+									</p>
+								</div>
+							</header>
 
-					<ol aria-label="Work history" className="timeline">
-						{timeline.map(({ name, href, logo, date, role }) => {
-							const Entry = href ? "a" : "div";
-							return (
-								<li key={name}>
-									<Entry className="milestone" href={href}>
-										<img
-											alt=""
-											height={36}
-											src={`./public/${logo}`}
-											width={36}
-										/>
-										<span className="date">{date}</span>
-										<strong>{name}</strong>
-										<span>{role}</span>
-									</Entry>
-								</li>
-							);
-						})}
-					</ol>
+							<ol aria-label="Work history" className="timeline">
+								{timeline.map(({ name, href, logo, date, role }) => {
+									const Entry = href ? "a" : "div";
+									return (
+										<li key={name}>
+											<Entry className="milestone" href={href}>
+												<img
+													alt=""
+													height={36}
+													src={`./public/${logo}`}
+													width={36}
+												/>
+												<span className="date">{date}</span>
+												<strong>{name}</strong>
+												<span>{role}</span>
+											</Entry>
+										</li>
+									);
+								})}
+							</ol>
 
-					<Activity initial={contributions} />
+							<Activity initial={contributions} />
+						</>
+					)}
 
 					{children}
 					<footer id="contact">
@@ -172,15 +175,32 @@ export default {
 			</>
 		),
 	pages: [
-		...tabs.map(({ href }) => ({
+		...tabs.map(({ href, title, description }) => ({
 			path: href,
 			style: "app/gallery.css",
 			title,
+			description,
+			data: href === "/" && websiteData,
 			body: <Library initialPath={href} />,
 		})),
-		...projectPages,
-	].map((page) => ({
+		{
+			path: "/about",
+			style: "app/about.css",
+			title: "About Issa Nassar · Founder & CEO of Databuddy",
+			description: aboutDescription,
+			data: profileData,
+			body: <About />,
+		},
+		...projectPages.map((page) => ({ ...page, data: false })),
+	].map(({ data, ...page }) => ({
 		...page,
-		head: <meta content={new URL(page.path, url).href} property="og:url" />,
+		head: (
+			<>
+				<meta content={new URL(page.path, url).href} property="og:url" />
+				<meta content={page.title} property="og:title" />
+				<meta content={page.description} property="og:description" />
+				{data}
+			</>
+		),
 	})),
 } satisfies Site;

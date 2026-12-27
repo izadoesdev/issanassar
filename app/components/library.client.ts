@@ -140,6 +140,7 @@ function navigation(root: HTMLElement) {
 		}
 		canonical.href = new URL(path, canonical.href).href;
 		og.content = canonical.href;
+		document.title = tabs[index].dataset.title ?? document.title;
 		views.inert = !map.inert;
 		slider.style.transform = `translateX(${index * 100}%)`;
 		updateMap();

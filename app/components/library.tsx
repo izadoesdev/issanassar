@@ -400,8 +400,14 @@ function ProjectDetails({ id }: { id: string }) {
 		<article className="project">
 			<div className="titlebar">
 				<div>
-					<h2 id="project-title">{title}</h2>
-					<p>{platform}</p>
+					<h1 id="project-title">{title}</h1>
+					<p>
+						{platform}
+						<span className="byline">
+							{" "}
+							· By <a href="/about">Issa Nassar</a>
+						</span>
+					</p>
 				</div>
 				<form action={games.includes(project) ? "/games" : "/"}>
 					<button aria-label="Close" type="submit">
@@ -479,14 +485,32 @@ export const projectPages = projects.map(({ id, title, description }) => ({
 }));
 
 export const tabs = [
-	{ name: "Apps", href: "/", grid: "grid", icon: PiSquaresFourFill },
+	{
+		name: "Apps",
+		href: "/",
+		grid: "grid",
+		icon: PiSquaresFourFill,
+		title: "Issa Nassar · Founder & CEO of Databuddy",
+		description:
+			"Issa Nassar is the Palestinian founder and CEO of Databuddy (YC F26), and he also makes Mac apps and games.",
+	},
 	{
 		name: "Games",
 		href: "/games",
 		grid: "grid games",
 		icon: PiGameControllerFill,
+		title: "Games by Issa Nassar",
+		description:
+			"Play Bobber Run, a sailing and fishing game for the browser, and see Holdfast, a real-time strategy game for Mac and Windows.",
 	},
-	{ name: "Map", href: "/map", icon: PiGlobeHemisphereEastFill },
+	{
+		name: "Map",
+		href: "/map",
+		icon: PiGlobeHemisphereEastFill,
+		title: "Places Issa Nassar has visited",
+		description:
+			"A map of the countries Issa Nassar has visited or wants to visit.",
+	},
 ];
 
 function Library({ initialPath }: { initialPath: string }) {
@@ -494,9 +518,10 @@ function Library({ initialPath }: { initialPath: string }) {
 	return (
 		<section id="work">
 			<nav aria-label="Portfolio">
-				{tabs.map(({ name, href, icon: Icon }) => (
+				{tabs.map(({ name, href, icon: Icon, title }) => (
 					<a
 						aria-current={href === initialPath ? "page" : undefined}
+						data-title={title}
 						href={href}
 						key={name}
 					>
