@@ -9,6 +9,10 @@ const databuddy = {
 	"@id": "https://www.databuddy.cc#organization",
 	name: "Databuddy",
 	url: "https://www.databuddy.cc",
+	sameAs: [
+		"https://www.wikidata.org/wiki/Q143167756",
+		"https://www.ycombinator.com/companies/databuddy",
+	],
 };
 
 const profiles = [
@@ -81,6 +85,7 @@ const profilePage = {
 		sameAs: [
 			forbes,
 			"https://www.forbesmiddleeast.com/ar/lists/30-under-30-2026/issa-nassar/",
+			"https://www.wikidata.org/wiki/Q143167448",
 			...profiles.map(([, href]) => href),
 		],
 	},
