@@ -1,4 +1,5 @@
 import { Image } from "halftonejs";
+import { PiArrowLeftBold } from "react-icons/pi";
 
 const origin = "https://www.izadoesdev.com/";
 const forbes =
@@ -111,7 +112,9 @@ export const websiteData = <StructuredData data={website} />;
 export default function About() {
 	return (
 		<article className="bio">
-			<a href="/">Back to work</a>
+			<a className="back" href="/">
+				<PiArrowLeftBold aria-hidden /> Back to work
+			</a>
 			<Image
 				alt="Issa Nassar, founder and CEO of Databuddy"
 				className="headshot"

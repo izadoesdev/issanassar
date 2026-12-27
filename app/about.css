@@ -31,6 +31,12 @@
 	text-decoration-color: var(--muted);
 	text-underline-offset: 3px;
 }
+.bio .back {
+	display: inline-flex;
+	align-items: center;
+	justify-self: start;
+	gap: 8px;
+}
 .bio a:hover {
 	color: var(--mint);
 }
