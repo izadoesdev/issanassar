@@ -1,0 +1,47 @@
+@import "./shell.css";
+
+.bio {
+	display: grid;
+	gap: 16px;
+	line-height: 1.6;
+}
+.bio h1 {
+	line-height: 1.3;
+	margin: 12px 0 0;
+}
+.bio h2 {
+	margin-top: 16px;
+}
+.bio ul {
+	display: grid;
+	gap: 8px;
+	color: var(--secondary);
+}
+.bio .profiles {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 20px;
+}
+.bio a {
+	color: var(--text);
+	font-weight: 500;
+}
+.bio :is(p, li) a {
+	text-decoration: underline;
+	text-decoration-color: var(--muted);
+	text-underline-offset: 3px;
+}
+.bio .back {
+	display: inline-flex;
+	align-items: center;
+	justify-self: start;
+	gap: 8px;
+}
+.bio a:hover {
+	color: var(--mint);
+}
+.bio .headshot {
+	width: 160px;
+	height: auto;
+	border-radius: 18px;
+}

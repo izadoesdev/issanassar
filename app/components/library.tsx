@@ -17,6 +17,7 @@ import {
 } from "react-icons/pi";
 import { apps, type Comparison, games, type Project } from "../projects";
 import { changeText } from "./details.client";
+import { metadata } from "./metadata";
 import { WorldMap } from "./world-map";
 
 function Install({ command }: { command: string }) {
@@ -88,7 +89,7 @@ function Result({ data, index }: { data: Comparison; index: number }) {
 	const largest = Math.max(...values);
 	return (
 		<div className="result" data-unit={unit} hidden={index !== 0}>
-			<h4>{title}</h4>
+			<h3>{title}</h3>
 			{difference && (
 				<strong className="difference" data-change={difference}>
 					{changeText(values[0], values[1], difference)}
@@ -118,7 +119,7 @@ function Compare({ data }: { data: Comparison }) {
 	return (
 		<div className="inset">
 			<div className="inset-heading">
-				<h3>{data.heading}</h3>
+				<h2>{data.heading}</h2>
 				{source && (
 					<a href={source.href}>
 						{source.label} <PiArrowUpRightBold aria-hidden />
@@ -175,7 +176,7 @@ function RedSalt() {
 	return (
 		<div className="inset">
 			<div className="inset-heading">
-				<h3>Red Salt</h3>
+				<h2>Red Salt</h2>
 				<a href="https://github.com/izadoesdev/Holdfast/blob/v1.4.0/MANUAL.md#breakthrough">
 					Field manual <PiArrowUpRightBold aria-hidden />
 				</a>
@@ -210,7 +211,7 @@ function RedSalt() {
 function Shipyard() {
 	return (
 		<div className="inset">
-			<h3>Capacity before upgrades</h3>
+			<h2>Capacity before upgrades</h2>
 			<div className="harbour" />
 			<dl>
 				<div>
@@ -400,8 +401,14 @@ function ProjectDetails({ id }: { id: string }) {
 		<article className="project">
 			<div className="titlebar">
 				<div>
-					<h2 id="project-title">{title}</h2>
-					<p>{platform}</p>
+					<h1 id="project-title">{title}</h1>
+					<p>
+						{platform}
+						<span className="byline">
+							{" "}
+							· By <a href="/about">Issa Nassar</a>
+						</span>
+					</p>
 				</div>
 				<form action={games.includes(project) ? "/games" : "/"}>
 					<button aria-label="Close" type="submit">
@@ -451,7 +458,7 @@ function ProjectDetails({ id }: { id: string }) {
 					{id === "bobber" && <Shipyard />}
 					{id === "databuddy" && (
 						<div className="traffic">
-							<h3>Databuddy’s website traffic</h3>
+							<h2>Databuddy’s website traffic</h2>
 							<p>Dec 12–18, 2026 vs. the previous week</p>
 						</div>
 					)}
@@ -479,14 +486,27 @@ export const projectPages = projects.map(({ id, title, description }) => ({
 }));
 
 export const tabs = [
-	{ name: "Apps", href: "/", grid: "grid", icon: PiSquaresFourFill },
+	{
+		name: "Apps",
+		href: "/",
+		...metadata["/"],
+		grid: "grid",
+		icon: PiSquaresFourFill,
+	},
 	{
 		name: "Games",
 		href: "/games",
+		...metadata["/games"],
 		grid: "grid games",
 		icon: PiGameControllerFill,
 	},
-	{ name: "Map", href: "/map", icon: PiGlobeHemisphereEastFill },
+	{
+		name: "Map",
+		href: "/map",
+		...metadata["/map"],
+		grid: undefined,
+		icon: PiGlobeHemisphereEastFill,
+	},
 ];
 
 function Library({ initialPath }: { initialPath: string }) {

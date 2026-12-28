@@ -210,3 +210,68 @@ test("direct visits select the right tab and serve every local image and script"
 		}
 	}
 }, 10_000);
+
+test("every page describes itself and the profile names one person", async () => {
+	const files = await compile(`${import.meta.dir}/..`);
+	const pages = ["/", "/games", "/map", "/about"].concat(
+		[...apps, ...games].map(({ id }) => `/projects/${id}`)
+	);
+	const titles = new Set<string>();
+	const descriptions = new Set<string>();
+	const data = new Map<string, string>();
+	for (const href of pages) {
+		const page = files.get(href === "/" ? "/index.html" : `${href}/index.html`);
+		expect(page, href).toBeDefined();
+		let title = "";
+		let description = "";
+		let headings = 0;
+		const social: string[] = [];
+		await new HTMLRewriter()
+			.on("head > title", {
+				text(chunk) {
+					title += chunk.text;
+				},
+			})
+			.on("meta[name=description]", {
+				element(el) {
+					description = el.getAttribute("content") ?? "";
+				},
+			})
+			.on('meta[property="og:title"], meta[property="og:description"]', {
+				element(el) {
+					social.push(el.getAttribute("content") ?? "");
+				},
+			})
+			.on("h1", {
+				element() {
+					headings++;
+				},
+			})
+			.on('script[type="application/ld+json"]', {
+				text(chunk) {
+					data.set(href, (data.get(href) ?? "") + chunk.text);
+				},
+			})
+			.transform(new Response(page))
+			.text();
+		expect(social, href).toEqual([title, description]);
+		expect(headings, href).toBe(1);
+		titles.add(title);
+		descriptions.add(description);
+	}
+	expect(titles.size).toBe(pages.length);
+	expect(descriptions.size).toBe(pages.length);
+	expect([...data.keys()]).toEqual(["/", "/about"]);
+	const website = JSON.parse(data.get("/") ?? "");
+	const profile = JSON.parse(data.get("/about") ?? "");
+	expect(profile["@type"]).toBe("ProfilePage");
+	for (const person of [website.author, profile.mainEntity]) {
+		expect(person["@type"]).toBe("Person");
+		expect(person.name).toBe("Issa Nassar");
+	}
+	expect(profile.mainEntity["@id"]).toBe(website.author["@id"]);
+	expect(files.has(new URL(profile.mainEntity.image).pathname)).toBe(true);
+	expect(await files.get("/sitemap.xml")?.text()).toContain(
+		"https://www.izadoesdev.com/about</loc>"
+	);
+}, 10_000);
