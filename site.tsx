@@ -80,6 +80,10 @@ export default {
 			<link href="/favicon-32x32.png" rel="icon" type="image/png" />
 			<link href="/apple-touch-icon.png" rel="apple-touch-icon" />
 			<meta content={siteName} name="author" />
+			<meta
+				content="SdcSkxguj60j59bzVXPDXqQbDx9WJFruy_vqevsQPlg"
+				name="google-site-verification"
+			/>
 			<meta content="website" property="og:type" />
 			<meta content={image} property="og:image" />
 			<meta content="1200" property="og:image:width" />
