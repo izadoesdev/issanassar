@@ -50,11 +50,6 @@ const press = [
 		"interviewed him about starting Databuddy.",
 		"https://www.orangecorners.com/issa-nassars-databuddy-analytics-the-privacy-first-analytics-startup-changing-how-teams-use-data/",
 	],
-	[
-		"Neon",
-		"explained how Databuddy uses Postgres and ClickHouse.",
-		"https://neon.com/blog/databuddy-is-open-sourcing-privacy-first-analytics-built-on-neon",
-	],
 ] as const;
 
 export const aboutDescription =
