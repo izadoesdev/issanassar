@@ -439,7 +439,7 @@ export const games: Project[] = [
 		title: "Holdfast",
 		subtitle: "Real-time strategy",
 		info: "Mac / Windows",
-		platform: "Mac · Windows · 1.5.0",
+		platform: "Mac · Windows · 1.5.1",
 		description:
 			"Command squads, dig trenches and run supply trucks in Holdfast, a free strategy game for up to four players.",
 		tip: "Use a transport helicopter to pick up a squad anywhere in the field and lower it onto a rooftop by rope.",
@@ -448,11 +448,11 @@ export const games: Project[] = [
 		links: [
 			{
 				label: "Mac · 1.6 GB",
-				href: "https://github.com/izadoesdev/Holdfast/releases/download/v1.5.0/Holdfast-Mac.dmg",
+				href: "https://github.com/izadoesdev/Holdfast/releases/download/v1.5.1/Holdfast-Mac.dmg",
 			},
 			{
 				label: "Windows · 1.4 GB",
-				href: "https://github.com/izadoesdev/Holdfast/releases/download/v1.5.0/Holdfast-Windows.exe",
+				href: "https://github.com/izadoesdev/Holdfast/releases/download/v1.5.1/Holdfast-Windows.exe",
 			},
 			{ label: "Source", href: "https://github.com/izadoesdev/Holdfast" },
 		],
