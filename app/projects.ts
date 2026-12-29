@@ -439,26 +439,27 @@ export const games: Project[] = [
 		title: "Holdfast",
 		subtitle: "Real-time strategy",
 		info: "Mac / Windows",
-		platform: "Mac · Windows · 1.4.0",
+		platform: "Mac · Windows · 1.5.0",
 		description:
-			"Command squads, dig trenches and manage supply lines across Red Salt, playing solo or with friends over LAN.",
-		tip: "Add more trucks to your supply routes to shorten the time between deliveries after the first shipment arrives.",
-		screen: "Holdfast troops and supply trucks in Salt Market on Red Salt",
+			"Command squads, dig trenches and run supply trucks in Holdfast, a free strategy game for up to four players.",
+		tip: "Use a transport helicopter to pick up a squad anywhere in the field and lower it onto a rooftop by rope.",
+		screen:
+			"A Black Hawk carrying a squad into Kilns under fire in a Holdfast battle on Red Salt",
 		links: [
 			{
-				label: "Mac · 214 MB",
-				href: "https://github.com/izadoesdev/Holdfast/releases/download/v1.4.0/Holdfast-Mac.dmg",
+				label: "Mac · 1.6 GB",
+				href: "https://github.com/izadoesdev/Holdfast/releases/download/v1.5.0/Holdfast-Mac.dmg",
 			},
 			{
-				label: "Windows · 143 MB",
-				href: "https://github.com/izadoesdev/Holdfast/releases/download/v1.4.0/Holdfast-Windows.exe",
+				label: "Windows · 1.4 GB",
+				href: "https://github.com/izadoesdev/Holdfast/releases/download/v1.5.0/Holdfast-Windows.exe",
 			},
 			{ label: "Source", href: "https://github.com/izadoesdev/Holdfast" },
 		],
 		facts: [
 			["Players", "1–4"],
-			["Factions", "3"],
-			["Game modes", "4"],
+			["Armies", "4"],
+			["Maps", "4"],
 		],
 	},
 ];
