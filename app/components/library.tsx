@@ -288,6 +288,15 @@ function Cover({ id, active }: { id: string; active: boolean }) {
 					widths={[32, 64, 128, 284]}
 				/>
 			)}
+			{id === "usagemeter" && (
+				<img
+					alt=""
+					height={180}
+					loading={loading}
+					src="./public/usagemeter.svg"
+					width={240}
+				/>
+			)}
 			{id === "recount" && (
 				<img
 					alt=""

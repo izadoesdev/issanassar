@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180">
+  <defs>
+    <linearGradient id="well" x2="0" y2="1"><stop stop-color="#311592"/><stop offset="1" stop-color="#5833ce"/></linearGradient>
+    <clipPath id="wells"><path d="M62 20a16 16 0 0 1 32 0v0 108a16 16 0 0 1-32 0ZM107 20a16 16 0 0 1 32 0v108a16 16 0 0 1-32 0ZM152 20a16 16 0 0 1 32 0v108a16 16 0 0 1-32 0Z" transform="translate(-3 16)"/></clipPath>
+  </defs>
+  <g transform="matrix(1 0 -.2 1 18 0)" clip-path="url(#wells)">
+    <path fill="url(#well)" d="M0 0h240v180H0z"/>
+    <path fill="#f4f0ff" d="M50 98h48v82H50ZM98 54h44v126H98ZM142 122h50v58h-50Z"/>
+  </g>
+</svg>

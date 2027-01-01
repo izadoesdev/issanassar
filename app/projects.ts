@@ -71,6 +71,8 @@ const rasterVersion = measurements.raster.version;
 const rasterDownload = "1.96 MB";
 const strataVersion = "0.4.0";
 const strataDownload = "3.15 MB";
+const usagemeterVersion = "1.0.0";
+const usagemeterDownload = "1.16 MB";
 const halftoneRevision = dependencies.halftonejs.split("#")[1];
 const recountSource =
 	"https://github.com/databuddy-analytics/recount/tree/v1.1.1";
@@ -282,6 +284,33 @@ export const apps: Project[] = [
 			],
 			method: `Strata ${measurements.strata.version} vs. du -sk, timed from process launch to result. First scans started without saved results. Median of 16 alternating pairs after two warm-ups on an M4 Max, macOS 26.5.1.`,
 		},
+	},
+	{
+		id: "usagemeter",
+		title: "Usagemeter",
+		subtitle: "AI usage tracker",
+		info: usagemeterDownload,
+		platform: `macOS 14+ · Apple silicon and Intel · ${usagemeterVersion}`,
+		description:
+			"Usagemeter shows how much you have left on Claude, Codex and Grok in your Mac’s menu bar. It warns you if you’re likely to hit a limit before it resets.",
+		tip: "Turn on credit alerts to find out when you start spending paid credits and which project is using the most.",
+		screen:
+			"Usagemeter open under the menu bar, with Claude’s weekly limit at 27% and OpenAI spending 620 credits an hour",
+		install: "brew install --cask izadoesdev/tap/usagemeter",
+		links: [
+			{
+				label: "Download for Mac",
+				href: `https://github.com/izadoesdev/usagemeter/releases/download/v${usagemeterVersion}/Usagemeter-${usagemeterVersion}-macos.tar.xz`,
+			},
+			{ label: "Source", href: "https://github.com/izadoesdev/usagemeter" },
+		],
+		facts: [
+			["Download", usagemeterDownload],
+			["App bundle", "3.1 MB"],
+			["Works with", "Claude Code · Codex · Grok CLI"],
+			["Built with", "Swift · SwiftUI"],
+			["License", "MIT"],
+		],
 	},
 	{
 		id: "recount",

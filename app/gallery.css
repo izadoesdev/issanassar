@@ -401,6 +401,14 @@ nav a[aria-current] svg {
 .list .strata img {
 	width: 65%;
 }
+.usagemeter {
+	background: linear-gradient(#9980ff, #7045f6 50%, #4422c5);
+}
+.usagemeter img {
+	width: 88%;
+	height: auto;
+	filter: drop-shadow(0 4px 8px #1108365e);
+}
 .recount {
 	background:
 		radial-gradient(#c9ffe42b 0.8px, transparent 1px) 50% 50% / 7px 7px,
