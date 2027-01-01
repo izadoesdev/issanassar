@@ -177,7 +177,7 @@ function RedSalt() {
 		<div className="inset">
 			<div className="inset-heading">
 				<h2>Red Salt</h2>
-				<a href="https://github.com/izadoesdev/Holdfast/blob/v1.6.0/MANUAL.md#breakthrough">
+				<a href="https://github.com/izadoesdev/Holdfast/blob/v1.6.1/MANUAL.md#breakthrough">
 					Field manual <PiArrowUpRightBold aria-hidden />
 				</a>
 			</div>
